@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AlxBag/AlxBag.csproj" />
+    <Project Path="src/AlxBag.Core/AlxBag.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AlxBag.Core.Tests/AlxBag.Core.Tests.csproj" />
+  </Folder>
+</Solution>
