@@ -9,8 +9,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Author>AlxBag contributors</Author>
     <Name>AlxBag</Name>
-    <Punchline>Dein Inventar, automatisch in Kategorien sortiert.</Punchline>
-    <Description>Eine gemeinsame Taschenansicht im Stil von AdiBags und ArkInventory: Kategorien, Suche, Favoriten, eigene Regeln, HQ/NQ, neue Gegenstände und optionale Lagerquellen. Öffnen mit /alxbag; Einstellungen mit /alxbag config.</Description>
+    <Punchline>Your inventory, automatically organized into categories.</Punchline>
+    <Description>A unified inventory view inspired by AdiBags and ArkInventory: categories, search, favorites, custom rules, HQ/NQ support, new-item markers, and optional storage sources. Open with /alxbag; configure with /alxbag config.</Description>
     <Tags>inventory;bags;categories;search;organisation</Tags>
     <CategoryTags>UI;utility</CategoryTags>
     <ApplicableVersion>any</ApplicableVersion>

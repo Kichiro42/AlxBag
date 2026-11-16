@@ -27,7 +27,7 @@ public sealed class Configuration : IPluginConfiguration
                 category.Id = Guid.NewGuid().ToString("N");
                 ids.Add(category.Id);
             }
-            category.Name = string.IsNullOrWhiteSpace(category.Name) ? "Eigene Kategorie" : category.Name;
+            category.Name = string.IsNullOrWhiteSpace(category.Name) ? "Custom category" : category.Name;
             category.Query ??= string.Empty;
         }
         Settings.IconSize = Math.Clamp(Settings.IconSize, 32, 80);

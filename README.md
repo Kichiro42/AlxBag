@@ -1,142 +1,110 @@
 # AlxBag
 
-Eine kategorisierte Inventaransicht für **Final Fantasy XIV / XIVLauncher / Dalamud**, inspiriert von AdiBags und ArkInventory. Zielplattform dieser Version: Windows x64, **Dalamud API 15**, .NET 10.
+A categorized inventory view for **Final Fantasy XIV / XIVLauncher / Dalamud**, inspired by AdiBags and ArkInventory. This version targets Windows x64, **Dalamud API 15**, and .NET 10.
 
-AlxBag zeigt Gegenstände in einer gemeinsamen, nach Kategorien gegliederten Tasche. Eigene Kategorien, Suchregeln und Favoriten bestimmen die Darstellung. Die Zuordnung verändert die AlxBag-Ansicht; sie verschiebt keine Gegenstände zwischen tatsächlichen Spielslots.
+AlxBag displays items in one categorized bag. Custom categories, search rules, and favorites control the presentation. Categorization changes the AlxBag view only; it never moves items between actual in-game slots.
 
-## Funktionen
+## Features
 
-- Live-Übersicht des Inventars, optional mit Arsenal, angelegter Ausrüstung und geladenen Chocobo-Satteltaschen.
-- Dauerhaft sichtbare freie und belegte Taschenplätze; zusätzliche ausgewählte Lagerquellen werden getrennt angezeigt. Die Zählung bleibt unabhängig von Suchfiltern und Kategorien.
-- Leere Slot-Felder wie im Spiel unter „Freie Plätze“, nach Lagerquelle getrennt. Der Bereich lässt sich einklappen und über die Seitenleiste direkt auswählen; ausgefilterte Items werden nicht als freie Plätze gezählt.
-- Automatische Kategorien anhand der Spieldaten, beispielsweise Ausrüstung, Materialien, Verbrauchsgüter, Materia und Farbstoffe.
-- Symbole oder Listenansicht, veränderbare Symbolgröße, Sortierung nach Name, Menge oder Gegenstandsstufe.
-- Zusammengefasste Stapel mit Gesamtmenge und Anzeige der ursprünglichen Slots. HQ und NQ bleiben getrennt; Ausrüstung und Sammelstücke bleiben einzeln.
-- Favoriten, manuelle Kategoriezuweisung und eigene Kategorien mit Suchregeln.
-- Suche nach Namen und Kategorien sowie Qualitäts-, Quellen- und Gegenstandsstufenfilter.
-- Markierung neu hinzugekommener Gegenstände, zurücksetzbar über die Oberfläche oder `/alxbag clearnew`.
-- Optionales Öffnen zusammen mit dem normalen Inventarfenster.
+- Live inventory overview with optional armory, equipped gear, and loaded Chocobo Saddlebag sources.
+- Persistent free and occupied slot counts, independent of search filters and categories.
+- Empty slot fields grouped by storage source; filtered items are not counted as free slots.
+- Automatic categories based on game data, including gear, materials, consumables, materia, and dyes.
+- Grid or list view, adjustable icon size, and sorting by name, quantity, or item level.
+- Stacked items grouped with total quantity and original slot information. HQ/NQ, gear, and collectibles remain separate where required.
+- Favorites, manual category assignment, custom categories, and search rules.
+- Search by name and category, with quality, source, and item-level filters.
+- New-item markers, resettable from the UI or with `/alxbag clearnew`.
+- Optional automatic opening alongside the normal inventory window.
 
-## Lokal bauen
+## Build locally
 
-Benötigt werden das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) und eine aktualisierte XIVLauncher-/Dalamud-Installation. Eine installierte .NET-Laufzeit allein genügt zum Kompilieren nicht.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and an up-to-date XIVLauncher/Dalamud installation. A .NET runtime alone is not sufficient to compile the project.
 
-Das [Dalamud SDK](https://github.com/goatcorp/Dalamud.NET.Sdk) findet die Bibliotheken unter `%APPDATA%\XIVLauncher\addon\Hooks\dev`. Ein anderer Ordner lässt sich über `DALAMUD_HOME` oder den Parameter `-DalamudHome` angeben.
+The [Dalamud SDK](https://github.com/goatcorp/Dalamud.NET.Sdk) locates libraries under `%APPDATA%\XIVLauncher\addon\Hooks\dev`. Set `DALAMUD_HOME` or pass `-DalamudHome` to use another location.
 
-Im Projektverzeichnis in PowerShell ausführen:
+Run this from the project directory in PowerShell:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
-Das Skript nutzt ein vorhandenes SDK unter `.tools\dotnet` bevorzugt, andernfalls `dotnet` aus dem Suchpfad. Es installiert keine Software. `-ExecutionPolicy Bypass` gilt nur für diesen PowerShell-Prozess und ändert keine gespeicherte Richtlinie. Ein expliziter Pfad ist ebenfalls möglich:
+The script prefers an SDK under `.tools\dotnet`, otherwise it uses `dotnet` from `PATH`. It does not install software. The execution-policy override applies only to this PowerShell process.
+
+The script runs the core tests, builds the plugin, and creates:
+
+| File | Purpose |
+| --- | --- |
+| `artifacts\AlxBag\AlxBag.dll` | Load locally in Dalamud |
+| `artifacts\AlxBag\AlxBag.Core.dll` | Plugin dependency |
+| `artifacts\AlxBag\AlxBag.json` | Generated plugin manifest |
+| `artifacts\latest.zip` | Distributable plugin package |
+
+Dalamud-provided libraries are not bundled. The GitHub workflow builds the same package and stores it as a workflow artifact; it does not publish a release.
+
+## Install in XIVLauncher / Dalamud
+
+1. Start FFXIV through XIVLauncher with Dalamud enabled.
+2. Open `/xlsettings` and add the full path to `artifacts\AlxBag\AlxBag.dll` under **Experimental → Dev Plugin Locations**.
+3. Save the settings and enable AlxBag under `/xlplugins` in the development plugins list.
+4. Keep the DLL and the other package files in the same directory.
+5. Open the inventory with `/alxbag`.
+
+The **Enabled** checkbox next to a development path only enables DLL discovery. AlxBag must also be enabled in the plugin installer. If `/alxbag` is unknown, open `/xlplugins`, find **AlxBag**, and enable it.
+
+See the [Dalamud documentation for loading custom plugins](https://dalamud.dev/faq/getting-started/) for details. After a Dalamud API change, the plugin must be adapted and rebuilt for the new version.
+
+## Commands and controls
+
+| Command | Action |
+| --- | --- |
+| `/alxbag` | Open or close the window |
+| `/alxbag config` | Open settings and custom categories |
+| `/alxbag refresh` | Reload inventory data |
+| `/alxbag clearnew` | Clear new-item markers |
+| `/alxbag help` | Show quick help |
+| `/alxbag dragdebug` | Log visible inventory slots and game ordering to `/xllog` |
+| `/alxbag hq ilvl:>=600` | Open the window with a search query |
+
+Right-click opens the native FFXIV context menu, double-click uses a usable item, normal drag starts a native game drag, Ctrl+right-click edits favorites and categories, and Ctrl+drag assigns an item type to a sidebar category.
+
+Multiple search terms are combined with **AND**. Use quotes for phrases and prefix a term with `-` to exclude it. Search names follow the language of your FFXIV game data.
+
+| Query | Meaning |
+| --- | --- |
+| `hq`, `nq` | High or normal quality |
+| `favorite` | Marked as a favorite |
+| `new` | Marked as new |
+| `collectable`, `-collectable` | Include or exclude collectibles |
+| `id:5333` | Exact item ID |
+| `ilvl:>=600`, `ilvl:<700` | Compare item level |
+| `name:"Sought Name"` | Partial item-name match |
+| `category:materials` | Automatic or game-data category |
+| `source:bags`, `source:armory`, `source:equipped`, `source:saddlebag` | Inventory source |
+
+## Plugin repository distribution
+
+The normal Dalamud installer requires a publicly reachable ZIP and a separately hosted JSON repository file. This project does not contain a preconfigured public repository URL.
+
+1. Publish `artifacts\latest.zip` as a release asset or on an HTTPS host.
+2. Generate the repository file using the direct download URL:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -DotnetPath 'C:\Program Files\dotnet\dotnet.exe'
-```
-
-Es führt zuerst die Kernlogiktests aus, baut anschließend das Plugin und erstellt:
-
-| Datei | Verwendung |
-| --- | --- |
-| `artifacts\AlxBag\AlxBag.dll` | Lokal in Dalamud laden |
-| `artifacts\AlxBag\AlxBag.Core.dll` | Mitgelieferte Plugin-Abhängigkeit |
-| `artifacts\AlxBag\AlxBag.json` | Erzeugtes Plugin-Manifest |
-| `artifacts\latest.zip` | Verteilbares Plugin-Paket |
-
-Das Paket enthält die eigenen Laufzeitdateien. Die von Dalamud bereitgestellten Bibliotheken werden nicht mitgeliefert. Der GitHub-Workflow baut dasselbe Paket und legt es als Workflow-Artefakt ab; er veröffentlicht kein Release. Das Build-Skript lehnt Dalamud-Bibliotheken mit einer anderen Hauptversion als 15 ab, damit eine spätere Aktualisierung des Downloadkanals nicht stillschweigend ein unpassendes Paket erzeugt.
-
-## In XIVLauncher / Dalamud hinzufügen
-
-1. FFXIV über XIVLauncher mit aktiviertem Dalamud starten.
-2. Im Spiel `/xlsettings` öffnen und unter **Experimental / Experimentell → Dev Plugin Locations** den vollständigen Pfad zu `artifacts\AlxBag\AlxBag.dll` hinzufügen.
-3. Bei diesem Arbeitsverzeichnis lautet der Pfad `E:\AlxBag\artifacts\AlxBag\AlxBag.dll`.
-4. Speichern und das Plugin unter `/xlplugins` bei den Entwicklungsplugins aktivieren. Die DLL und die übrigen Paketdateien müssen im selben Ordner bleiben.
-5. Mit `/alxbag` die Taschenübersicht öffnen.
-
-Der Haken **Enabled** neben dem Entwicklerpfad aktiviert nur die Suche nach der DLL. AlxBag muss zusätzlich im Plugin-Installer aktiviert werden. Falls `/alxbag` als unbekannt gemeldet wird, öffne `/xlplugins`, suche unter den installierten beziehungsweise Entwicklungsplugins nach **AlxBag** und wähle **Aktivieren / Enable**. Ein Logeintrag wie `AlxBag ... loadPlugin: false` bedeutet, dass Dalamud die DLL erkannt hat, das Plugin aber noch deaktiviert ist.
-
-Die [Dalamud-Dokumentation zum Laden eigener Plugins](https://dalamud.dev/faq/getting-started/) beschreibt die Entwicklerpfade. Bezeichnungen können je nach Dalamud-Sprache abweichen. Nach einem API-Wechsel muss das Plugin für die neue Dalamud-Version angepasst und neu gebaut werden.
-
-## Bedienung
-
-| Befehl | Wirkung |
-| --- | --- |
-| `/alxbag` | Fenster öffnen oder schließen |
-| `/alxbag config` | Einstellungen und eigene Kategorien öffnen |
-| `/alxbag refresh` | Inventar neu einlesen |
-| `/alxbag clearnew` | NEU-Markierungen zurücksetzen |
-| `/alxbag help` | Kurzhilfe anzeigen |
-| `/alxbag dragdebug` | Sichtbare Inventarplätze und deren Spielsortierung unter `/xllog` protokollieren |
-| `/alxbag hq ilvl:>=600` | Fenster mit einer Suche öffnen |
-
-Im Fenster lassen sich Quellen, Darstellung und Sortierung auswählen. Die Gegenstände bedienst du so:
-
-| Eingabe | Wirkung |
-| --- | --- |
-| Rechtsklick | Originales FFXIV-Kontextmenü; bei zusammengefassten Stapeln zuerst den ursprünglichen Platz auswählen |
-| Doppelklick links | Einen verwendbaren Gegenstand aus den normalen Taschen benutzen |
-| Links ziehen | Nativen Drag starten, beispielsweise zum Ablegen auf einer Hotbar |
-| Strg+Rechtsklick | Favoriten und Kategoriezuweisungen |
-| Strg+Ziehen | Diesen Itemtyp einer Kategorie in der Seitenleiste zuweisen |
-
-Während eines nativen Menüs oder Ziehvorgangs bleibt AlxBag sichtbar. Die Maus bedient in dieser Zeit das Spiel; unter dem Spielmenü, seinen Dialogen und dem gezogenen Symbol spart AlxBag nur deren jeweilige Fläche aus. Die übrige Übersicht bleibt stehen. Zum Hotbar-Ziehen muss das passende Originalinventar geöffnet sein und den Gegenstand anzeigen; die Hotbar muss entsperrt sein. Ob ein Gegenstand auf einer Hotbar abgelegt oder benutzt werden kann, entscheidet das Spiel. Escape beziehungsweise Loslassen beendet einen Ziehvorgang. Der Doppelklick verwendet einen einzelnen Gegenstand vom angezeigten ursprünglichen Platz, auch bei zusammengefassten Mengen.
-
-Kategorien können eingeklappt werden. In den Einstellungen können eigene Kategorien mit einer optionalen Suchregel angelegt werden. Eine Kategorie ohne Regel dient der manuellen Zuordnung.
-
-Ein automatisch mit dem Spielinventar geöffnetes AlxBag-Fenster schließt sich zusammen mit diesem. Über `/alxbag` manuell geöffnete Fenster bleiben unabhängig davon geöffnet.
-
-Die Reihenfolge bei der Zuordnung ist: **manuelle Zuordnung → erste passende eigene Regel → Favoriten → automatische Kategorie**. Bei mehreren passenden Regeln gewinnt die zuerst angelegte beziehungsweise zuerst gelistete Regel. Favoriten gelten für die Gegenstands-ID und damit für deren HQ- und NQ-Varianten.
-
-### Suche und Regeln
-
-Mehrere Ausdrücke werden mit **UND** verknüpft. Anführungszeichen halten einen Ausdruck zusammen; ein Minuszeichen schließt ihn aus. Suchbegriffe und Namen beziehen sich auf die Sprache deiner FFXIV-Spieldaten.
-
-| Ausdruck | Bedeutung |
-| --- | --- |
-| `hq`, `nq` | Hohe oder normale Qualität |
-| `favorite`, `favorit` | Als Favorit markiert |
-| `new`, `neu` | Neu markiert |
-| `collectable` | Sammelstück |
-| `-collectable` | Sammelstücke ausblenden |
-| `id:5333` | Exakte Gegenstands-ID |
-| `ilvl:>=600`, `ilvl:<700` | Gegenstandsstufe vergleichen |
-| `name:"Gesuchter Name"` | Teil des Gegenstandsnamens |
-| `category:materials` | Automatische Kategorie oder Spieldatenkategorie |
-| `source:bags` | Normales Inventar |
-| `source:armory` | Arsenal |
-| `source:equipped` | Angelegte Ausrüstung |
-| `source:saddlebag` | Chocobo-Satteltasche |
-| `source:premium` | Zusätzliche Satteltasche |
-| `source:bags\|saddlebag` | Eine dieser Quellen |
-
-Beispiel für eine eigene Kategorie „HQ-Handwerk“: `hq category:materials`. Beispiel für hochwertige Ausrüstung: `category:equipment ilvl:>=600`. Quellenfilter durchsuchen die in den Einstellungen aktivierten Quellen. `category:` bezieht sich auf die automatische beziehungsweise spielseitige Kategorie, damit Regeln keine rekursive Abhängigkeit von eigenen Kategorien erzeugen.
-
-## Als eigenes Plugin-Repository verteilen
-
-Für den normalen Dalamud-Installer werden ein öffentlich erreichbares ZIP und eine separat gehostete JSON-Liste benötigt. Dieses Projekt enthält **keine bereits veröffentlichte Repository-Adresse**.
-
-1. `artifacts\latest.zip` nach einem erfolgreichen Build als Release-Datei oder auf einem HTTPS-Host bereitstellen.
-2. Mit der tatsächlichen direkten Downloadadresse eine Repository-Datei erzeugen:
-
-```powershell
-$releaseUrl = Read-Host 'Direkte HTTPS-Downloadadresse von latest.zip'
+$releaseUrl = Read-Host 'Direct HTTPS download URL for latest.zip'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\New-PluginRepository.ps1 -ReleaseZipUrl $releaseUrl -Version '0.1.7.0'
 ```
 
-3. Die erzeugte `artifacts\repo.json` ebenfalls öffentlich über HTTPS bereitstellen. Die Version muss mit dem Manifest des gebauten ZIPs übereinstimmen. Das Skript prüft die Adressform; es testet die Erreichbarkeit des Uploads nicht.
-4. Die öffentliche **JSON-Adresse** unter `/xlsettings → Experimental → Custom Plugin Repositories` hinzufügen, speichern und anschließend AlxBag über `/xlplugins` installieren.
+3. Publish `artifacts\repo.json` over HTTPS as well.
+4. Add the public JSON URL under `/xlsettings → Experimental → Custom Plugin Repositories`, then install AlxBag through `/xlplugins`.
 
-Die [Manifest- und Paketdokumentation](https://github.com/goatcorp/DalamudPackager) beschreibt die erzeugten Dateien. Das Plugin ist für eigene Tests und ein eigenes Drittanbieter-Repository vorbereitet. Eine Einreichung in das offizielle Repository ist nicht Teil dieses Projekts; hierfür gelten zusätzlich die [Dalamud-Regeln zum KI-Einsatz](https://dalamud.dev/plugin-publishing/ai-policy/).
+See the [Dalamud manifest and packaging documentation](https://github.com/goatcorp/DalamudPackager). This plugin is prepared for personal testing and a third-party repository; official repository submission is outside this project.
 
-## Grenzen und Prüfung
+## Limitations and testing
 
-Die Version ist eine erste Implementierung. Ein erfolgreicher Build und bestandene Kernlogiktests ersetzen den Test in einer laufenden FFXIV-Sitzung nicht. Der Ablauf dafür steht in [docs/IN_GAME_TESTS.md](docs/IN_GAME_TESTS.md).
+This is an early implementation. A successful build and passing core tests do not replace testing in a live FFXIV session. The manual test plan is in [docs/IN_GAME_TESTS.md](docs/IN_GAME_TESTS.md).
 
-Das Plugin liest die lokal verfügbaren Inventardaten. Die vier normalen Taschen sind enthalten; eigene Währungs-, Kristall- und Schlüsselgegenstandscontainer sind ausgeschlossen. Die automatische Kategorie „Kristalle“ greift nur, wenn ein entsprechendes Item in einer der unterstützten Quellen vorkommt. Satteltaschen müssen vom Spiel geladen worden sein; öffne sie bei Bedarf. Nicht mehr geladene Quellen verschwinden aus der Ansicht. Es gibt keine persistente Lagerdatenbank für Retainer oder ausgeloggte Charaktere.
+The plugin reads locally available inventory data. The four normal bags are supported; currency, crystal, and key-item containers are excluded. Saddlebag sources must have been loaded by the game. There is no persistent inventory database for retainers or logged-out characters.
 
-Für das native Spiel-Kontextmenü muss das zugehörige Originalfenster geöffnet sein: Inventar, Arsenal, Charakter oder Satteltasche. Vor dem Öffnen wird der gespeicherte Slot erneut auf Gegenstand, Qualität, Sammelstückstatus und Menge geprüft. Das Menü führt die vom Benutzer gewählte Spielaktion aus. Die Kategorienansicht selbst bewegt, verkauft oder benutzt keine Gegenstände automatisch. Spielinterne Aktionen und native Fenster müssen nach Spielupdates besonders geprüft werden.
+User preferences are stored through Dalamud's plugin configuration. Automatic categories use category IDs from game data; unknown categories fall back to **Other**.
 
-Eigene Präferenzen werden über Dalamuds Plugin-Konfiguration gespeichert. Die automatische Kategorieerkennung verwendet Kategorie-IDs aus den Spieldaten; unbekannte neue Kategorien fallen in „Sonstiges“.
-
-Lizenz: [MIT](LICENSE).
+License: [MIT](LICENSE).

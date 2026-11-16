@@ -49,7 +49,7 @@ public sealed class BagPreferences
 public sealed class CategoryRule
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = "Neue Kategorie";
+    public string Name { get; set; } = "New category";
     public string Query { get; set; } = string.Empty;
     public bool Enabled { get; set; } = true;
 }

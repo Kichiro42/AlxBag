@@ -60,7 +60,7 @@ public sealed class Plugin : IDalamudPlugin
         windows.AddWindow(config);
         Commands.AddHandler("/alxbag", new CommandInfo(OnCommand)
         {
-            HelpMessage = "Taschen öffnen. Unterbefehle: config, refresh, clearnew, help; /alxbag <Suche>.",
+            HelpMessage = "Open your inventory. Subcommands: config, refresh, clearnew, help; /alxbag <query>.",
         });
         PluginInterface.UiBuilder.Draw += DrawUi;
         PluginInterface.UiBuilder.OpenMainUi += OpenMain;
@@ -189,7 +189,7 @@ public sealed class Plugin : IDalamudPlugin
             case "clearnew": inventory.ClearNew(); break;
             case "dragdebug": _ = Framework.RunOnFrameworkThread(nativeDrag.LogDiagnostics); break;
             case "help":
-                Chat.Print("/alxbag: öffnen · config: Einstellungen · refresh: aktualisieren · clearnew: NEU zurücksetzen. Suche z. B.: hq ilvl:>=600 oder source:bags -collectable", "AlxBag");
+                Chat.Print("/alxbag: open · config: settings · refresh: reload · clearnew: clear new markers. Example: hq ilvl:>=600 or source:bags -collectable", "AlxBag");
                 break;
             default: main.SetSearch(args.Trim()); OpenMain(); break;
         }
