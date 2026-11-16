@@ -65,7 +65,7 @@ public sealed class NativeItemDrag : IDisposable
             return false;
         Error = null;
         if (entry.Source != InventorySource.Bags)
-            return Fail("Ziehen in die Hotbar ist derzeit für Gegenstände in den normalen Taschen verfügbar.");
+            return Fail("Dragging to the hotbar is currently available for items in normal bags only.");
 
         var requestId = Interlocked.Increment(ref requestSequence);
         pendingDeadline = Environment.TickCount64 + 2000;
@@ -81,7 +81,7 @@ public sealed class NativeItemDrag : IDisposable
         {
             Interlocked.Increment(ref requestSequence);
             log.Error(ex, "AlxBag could not queue the native inventory drag.");
-            return Fail("Das Ziehen konnte nicht an das Spiel übergeben werden. Details unter /xllog.");
+            return Fail("The drag could not be handed to the game. See /xllog for details.");
         }
     }
 
@@ -95,29 +95,29 @@ public sealed class NativeItemDrag : IDisposable
         {
             if (!client.IsLoggedIn || !InventoryContainers.BelongsTo(entry.Source, entry.Container) ||
                 !InventoryContainers.IsLoaded(entry.Container))
-                return Fail("Diese Tasche ist gerade nicht geladen.");
+                return Fail("This bag is not currently loaded.");
 
             var stage = AtkStage.Instance();
             var input = UIInputData.Instance();
             if (stage == null || input == null)
-                return Fail("Die Spieloberfläche ist gerade nicht verfügbar.");
+                return Fail("The game interface is currently unavailable.");
             if (stage->DragDropManager.IsDragging)
-                return Fail("Das Spiel führt bereits einen Ziehvorgang aus.");
+                return Fail("The game is already handling a drag operation.");
 
             // The queued request must never turn a released click into a new drag.
             // Dalamud may have filtered the game's cursor state while ImGui owned
             // the original press. Check the actual held button, not that stale state.
             if (!IsPrimaryMouseDown())
-                return Fail("Die Maustaste wurde vor der Übergabe an das Spiel losgelassen. Bitte erneut ziehen.");
+                return Fail("The mouse button was released before the game took over. Please drag again.");
 
             if (!IsCurrentSlot(entry))
-                return Fail("Der Inventarplatz hat sich geändert. Bitte nach der Aktualisierung erneut ziehen.");
+                return Fail("The inventory slot changed. Drag again after the inventory refreshes.");
 
             var source = FindNativeSlot(entry);
             if (source == null)
-                return Fail("Öffne das normale Spielinventar und die Seite mit diesem Gegenstand. In der erweiterten Ansicht sind alle vier Taschen gleichzeitig verfügbar.");
+                return Fail("Open the normal game inventory and the page containing this item. The expanded view makes all four bags available.");
             if ((source->Flags & DragDropFlag.Locked) != 0)
-                return Fail("Dieser Inventarplatz ist für das Ziehen gesperrt.");
+                return Fail("This inventory slot is locked for dragging.");
 
             var manager = &stage->DragDropManager;
             // The native preview computes its grab offset against the original
@@ -127,7 +127,7 @@ public sealed class NativeItemDrag : IDisposable
             float sourceX = 0, sourceY = 0;
             source->AtkDragDropInterface.GetScreenPosition(&sourceX, &sourceY);
             if (!float.IsFinite(sourceX) || !float.IsFinite(sourceY))
-                return Fail("Die Position des ursprünglichen Inventarsymbols ist nicht verfügbar.");
+            return Fail("The original inventory icon position is unavailable.");
             // Grab near the lower-right corner so the preview sits NW of the
             // cursor hotspot without leaving a large gap around the game cursor.
             var sourceNode = source->AtkDragDropInterface.ComponentNode;
@@ -152,7 +152,7 @@ public sealed class NativeItemDrag : IDisposable
             };
             source->BeginDragDrop(&mouse);
             if (!manager->IsDragging)
-                return Fail("Das Spiel hat den Ziehvorgang nicht gestartet. Bitte prüfe den Inventarplatz und die Hotbar-Sperre.");
+            return Fail("The game did not start the drag operation. Check the inventory slot and hotbar lock.");
 
             manager->DragStartX = anchorX;
             manager->DragStartY = anchorY;
@@ -170,7 +170,7 @@ public sealed class NativeItemDrag : IDisposable
         catch (Exception ex)
         {
             log.Error(ex, "AlxBag could not start the native inventory drag.");
-            return Fail("Das Ziehen ins Spiel konnte nicht gestartet werden. Details unter /xllog.");
+            return Fail("The game drag could not be started. See /xllog for details.");
         }
     }
 
@@ -230,7 +230,7 @@ public sealed class NativeItemDrag : IDisposable
             if (queuedRequest?.Exception is { } exception)
                 log.Error(exception, "AlxBag's queued native drag did not complete.");
             queuedRequest = null;
-            Fail("Die Übergabe an das Spiel wurde unterbrochen. Bitte erneut ziehen.");
+            Fail("Handing the drag to the game was interrupted. Please drag again.");
         }
         if (!dragging) return;
         var stage = AtkStage.Instance();

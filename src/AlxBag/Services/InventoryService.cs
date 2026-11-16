@@ -106,7 +106,7 @@ public sealed class InventoryService : IDisposable
         }
         catch (Exception ex)
         {
-            var message = "Inventar konnte nicht gelesen werden. Details stehen unter /xllog.";
+            var message = "The inventory could not be read. See /xllog for details.";
             var changed = Error != message || Entries.Count != 0 || IsReady;
             if (Error != message)
                 log.Error(ex, "AlxBag could not refresh the live inventory.");
@@ -225,7 +225,7 @@ public sealed class InventoryService : IDisposable
         }
         else
         {
-            entry = new InventoryEntry { ItemId = itemId, Name = $"Gegenstand #{itemId}" };
+            entry = new InventoryEntry { ItemId = itemId, Name = $"Item #{itemId}" };
         }
         metadata[itemId] = entry;
         return entry;

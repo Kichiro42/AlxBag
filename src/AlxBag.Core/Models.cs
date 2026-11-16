@@ -1,8 +1,8 @@
 namespace AlxBag.Core;
 
 public enum InventorySource { Bags, Armory, Equipped, Saddlebag, PremiumSaddlebag }
-public enum SortMode { Name, Quantity, ItemLevel }
-public enum ViewMode { Grid, List }
+public enum SortMode { Name, Quantity, ItemLevel, Rarity, Quality, Source, Newest }
+public enum ViewMode { Grid, List, ListMini, GridFreeSlots }
 
 /// <summary>An owned, managed copy of one game inventory slot.</summary>
 public sealed record InventoryEntry
@@ -37,6 +37,9 @@ public sealed class BagPreferences
     public Dictionary<uint, string> CategoryOverrides { get; set; } = [];
     public List<CategoryRule> CustomCategories { get; set; } = [];
     public HashSet<string> CollapsedCategories { get; set; } = [];
+    public Dictionary<string, string> CategoryNames { get; set; } = [];
+    public HashSet<string> DisabledCategories { get; set; } = [];
+    public List<string> CategoryOrder { get; set; } = [];
     public bool MergeStacks { get; set; } = true;
     public SortMode SortMode { get; set; } = SortMode.Name;
     public bool Descending { get; set; }
@@ -51,6 +54,7 @@ public sealed class CategoryRule
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = "New category";
     public string Query { get; set; } = string.Empty;
+    public List<string> Rules { get; set; } = [];
     public bool Enabled { get; set; } = true;
 }
 

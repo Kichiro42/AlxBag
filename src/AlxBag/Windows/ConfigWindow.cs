@@ -10,7 +10,7 @@ internal sealed class ConfigWindow : NativeAwareWindow
     private readonly Plugin plugin;
     private BagPreferences Settings => plugin.Configuration.Settings;
 
-    public ConfigWindow(Plugin plugin) : base("AlxBag · Einstellungen###AlxBagConfig", plugin)
+    public ConfigWindow(Plugin plugin) : base("AlxBag · Settings###AlxBagConfig", plugin)
     {
         this.plugin = plugin;
         Size = new(660, 540);
@@ -21,105 +21,146 @@ internal sealed class ConfigWindow : NativeAwareWindow
     public override void Draw()
     {
         ApplyNativeInputInheritance();
-        if (!ImGui.BeginTabBar("settings")) return;
-        if (ImGui.BeginTabItem("Ansicht"))
+        if (!ImGui.BeginChild("settings-content", Vector2.Zero, false)) { ImGui.EndChild(); return; }
+        if (!ImGui.BeginTabBar("settings")) { ImGui.EndChild(); return; }
+        if (ImGui.BeginTabItem("Appearance"))
         {
             DrawAppearance();
             ImGui.EndTabItem();
         }
-        if (ImGui.BeginTabItem("Kategorien & Regeln"))
+        if (ImGui.BeginTabItem("Categories & Rules"))
         {
             DrawRules();
             ImGui.EndTabItem();
         }
-        if (ImGui.BeginTabItem("Suchhilfe"))
+        if (ImGui.BeginTabItem("Search Help"))
         {
             DrawSearchHelp();
             ImGui.EndTabItem();
         }
         ImGui.EndTabBar();
+        ImGui.EndChild();
     }
 
     private void DrawAppearance()
     {
         ImGui.Spacing();
-        ImGui.TextColored(new Vector4(0.47f, 0.83f, 0.73f, 1), "Ansicht");
+        ImGui.TextColored(new Vector4(0.47f, 0.83f, 0.73f, 1), "Appearance");
         var layout = Settings.MinimalistMode ? 1 : 0;
-        if (ImGui.Combo("Hauptansicht", ref layout, "Normale Ansicht\0Kompaktansicht\0"))
+        if (ImGui.Combo("Main view", ref layout, "Normal view\0Compact view\0"))
         { Settings.MinimalistMode = layout == 1; plugin.Save(); }
-        var view = (int)Settings.ViewMode;
-        if (ImGui.Combo("Darstellung", ref view, "Raster\0Liste\0")) { Settings.ViewMode = (ViewMode)view; plugin.Save(); }
-        var adaptive = Settings.AdaptiveCategories ? 1 : 0;
-        if (ImGui.Combo("Kategorienlayout", ref adaptive, "Feste Spalten\0Größte Kategorie als Anker\0")) { Settings.AdaptiveCategories = adaptive == 1; plugin.Save(); }
-        var alphabetical = Settings.AlphabeticalCategories;
-        if (ImGui.Checkbox("Kategorien alphabetisch anordnen", ref alphabetical)) { Settings.AlphabeticalCategories = alphabetical; plugin.Save(); }
+        var view = Settings.ViewMode switch { ViewMode.GridFreeSlots => 0, ViewMode.Grid => 1, ViewMode.List => 2, _ => 3 };
+        if (ImGui.Combo("Display", ref view, "Grid\0Grid mini\0List\0List mini\0"))
+        {
+            Settings.ViewMode = view switch { 0 => ViewMode.GridFreeSlots, 1 => ViewMode.Grid, 2 => ViewMode.List, _ => ViewMode.ListMini };
+            plugin.Save();
+        }
+        
+        
         ImGui.Separator();
-        ImGui.TextDisabled("Die kompakte Ansicht bündelt Kategorien wie ein modernes Taschen-Addon. Das Kategorienlayout nutzt den freien Platz dynamisch.");
-        ImGui.TextDisabled("Ordnet Kategorien je nach Platz in mehreren Spalten an (funktioniert in beiden Ansichten).");
+        ImGui.TextDisabled("Grid, list and list mini use the shared item scroll area.");
+        var adaptive = Settings.AdaptiveCategories;
+        if (ImGui.Checkbox("Largest category as anchor (Grid and Grid mini)", ref adaptive))
+        {
+            Settings.AdaptiveCategories = adaptive;
+            plugin.Save();
+        }
         ImGui.Spacing();
         var auto = Settings.AutoOpen;
-        if (ImGui.Checkbox("Mit dem Spielinventar öffnen", ref auto)) { Settings.AutoOpen = auto; plugin.Save(); }
+        if (ImGui.Checkbox("Open with game inventory", ref auto)) { Settings.AutoOpen = auto; plugin.Save(); }
         var merge = Settings.MergeStacks;
-        if (ImGui.Checkbox("Gleiche Stapel in der Ansicht zusammenfassen", ref merge)) { Settings.MergeStacks = merge; plugin.Save(); }
-        ImGui.TextDisabled("HQ/NQ bleiben getrennt; Ausrüstung und Sammlerstücke bleiben einzeln.");
+        if (ImGui.Checkbox("Merge identical stacks", ref merge)) { Settings.MergeStacks = merge; plugin.Save(); }
+        ImGui.TextDisabled("HQ/NQ remain separate; equipment and collectables remain individual.");
         var highlight = Settings.HighlightNew;
-        if (ImGui.Checkbox("Neue Gegenstände hervorheben", ref highlight)) { Settings.HighlightNew = highlight; plugin.Save(); }
+        if (ImGui.Checkbox("Highlight new items", ref highlight)) { Settings.HighlightNew = highlight; plugin.Save(); }
         var size = Settings.IconSize;
         ImGui.SetNextItemWidth(260);
-        if (ImGui.SliderInt("Symbolgröße", ref size, 32, 80)) { Settings.IconSize = size; plugin.Save(); }
+        if (ImGui.SliderInt("Icon size", ref size, 32, 80)) { Settings.IconSize = size; plugin.Save(); }
         ImGui.Spacing();
         ImGui.Separator();
-        ImGui.TextWrapped("Rechtsklick öffnet das FFXIV-Kontextmenü. Dafür muss das zugehörige Spielinventar geöffnet sein. Bei zusammengefassten Stapeln wählst du zuerst den ursprünglichen Platz. AlxBag bleibt dabei sichtbar und lässt die Bedienung des Spielmenüs durch. Doppelklick benutzt einen verwendbaren Gegenstand aus deinen Taschen.");
+        ImGui.TextWrapped("Right-click opens the FFXIV context menu. The corresponding game inventory must be open. For merged stacks, select the original slot first. AlxBag remains visible while the game menu is used. Double-click uses an item from your bags.");
         ImGui.Spacing();
-        ImGui.TextWrapped("Ziehe ein Symbol mit gedrückter Strg-Taste auf eine Kategorie, um diesen Itemtyp dauerhaft zuzuordnen. Strg+Rechtsklick → Kategorie zuweisen → Automatisch hebt die Zuordnung auf. Favoriten findest du ebenfalls unter Strg+Rechtsklick.");
+        ImGui.TextWrapped("Drag an icon onto a category while holding Ctrl to permanently assign that item type. Ctrl+right-click → Assign category → Automatic removes the assignment. Favorites are also available under Ctrl+right-click.");
         ImGui.Spacing();
-        ImGui.TextWrapped("Normales Ziehen übergibt den Gegenstand an das Spiel, beispielsweise für eine Hotbar. Das Originalinventar mit dem Gegenstand muss geöffnet sein. AlxBag bleibt während des Ziehens sichtbar; loslassen oder Escape beendet den Vorgang. Welche Gegenstände auf Hotbars passen, entscheidet das Spiel.");
+        ImGui.TextWrapped("Normal dragging hands the item to the game, for example for a hotbar. The original inventory containing the item must be open. AlxBag remains visible while dragging; release or Escape cancels the operation. The game decides which items can be placed on hotbars.");
         ImGui.Spacing();
-        if (ImGui.Button("Alle Kategorien aufklappen")) { Settings.CollapsedCategories.Clear(); plugin.Save(); }
-        if (ImGui.Button("Manuelle Zuordnungen zurücksetzen")) ImGui.OpenPopup("resetassignments");
+        if (ImGui.Button("Expand all categories")) { Settings.CollapsedCategories.Clear(); plugin.Save(); }
+        if (ImGui.Button("Reset manual assignments")) ImGui.OpenPopup("resetassignments");
         if (ImGui.BeginPopup("resetassignments"))
         {
-            ImGui.TextUnformatted($"{Settings.CategoryOverrides.Count} Zuordnungen zurücksetzen?");
-            if (ImGui.Button("Zurücksetzen")) { Settings.CategoryOverrides.Clear(); plugin.Save(); ImGui.CloseCurrentPopup(); }
+            ImGui.TextUnformatted($"Reset {Settings.CategoryOverrides.Count} assignments?");
+            if (ImGui.Button("Reset")) { Settings.CategoryOverrides.Clear(); plugin.Save(); ImGui.CloseCurrentPopup(); }
             ImGui.SameLine();
-            if (ImGui.Button("Abbrechen")) ImGui.CloseCurrentPopup();
+            if (ImGui.Button("Cancel")) ImGui.CloseCurrentPopup();
             ImGui.EndPopup();
         }
     }
 
     private void DrawRules()
     {
-        ImGui.TextWrapped("Priorität: manuelle Zuordnung → erste passende eigene Regel → Favoriten → automatische Kategorie. Eine leere Regel erlaubt ausschließlich manuelle Zuordnungen.");
+        ImGui.TextUnformatted("Built-in categories");
+        ImGui.TextDisabled("Rename, disable or reorder automatic categories. Disabled items are placed in Other.");
+        for (var index = 0; index < BuiltInCategories.All.Count; index++)
+        {
+            var category = BuiltInCategories.All[index];
+            if (category.Id == BuiltInCategories.Other.Id) continue;
+            ImGui.PushID($"builtin_{category.Id}");
+            var enabled = !Settings.DisabledCategories.Contains(category.Id);
+            if (ImGui.Checkbox("##enabled", ref enabled))
+            {
+                if (enabled) Settings.DisabledCategories.Remove(category.Id); else Settings.DisabledCategories.Add(category.Id);
+                plugin.Save();
+            }
+            ImGui.SameLine();
+            var name = Settings.CategoryNames.GetValueOrDefault(category.Id, category.Name);
+            if (ImGui.InputText("##name", ref name, 80)) { Settings.CategoryNames[category.Id] = name; plugin.Save(); }
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Up") && index > 0)
+            {
+                Settings.CategoryOrder = BuiltInCategories.All.Select(c => c.Id).ToList();
+                (Settings.CategoryOrder[index], Settings.CategoryOrder[index - 1]) = (Settings.CategoryOrder[index - 1], Settings.CategoryOrder[index]);
+                plugin.Save();
+            }
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Down") && index < BuiltInCategories.All.Count - 1)
+            {
+                Settings.CategoryOrder = BuiltInCategories.All.Select(c => c.Id).ToList();
+                (Settings.CategoryOrder[index], Settings.CategoryOrder[index + 1]) = (Settings.CategoryOrder[index + 1], Settings.CategoryOrder[index]);
+                plugin.Save();
+            }
+            ImGui.PopID();
+        }
+        ImGui.Separator();
+        ImGui.TextWrapped("Priority: manual assignment → first matching custom rule → favorites → automatic category. An empty rule allows manual assignments only.");
         ImGui.Spacing();
-        if (ImGui.Button("+ Eigene Kategorie"))
+        if (ImGui.Button("+ Custom category"))
         {
             Settings.CustomCategories.Add(new CategoryRule());
             plugin.Save();
         }
         ImGui.SameLine();
-        ImGui.TextDisabled($"{Settings.CustomCategories.Count} eigene Kategorien");
-        if (!ImGui.BeginChild("rules", Vector2.Zero, false)) { ImGui.EndChild(); return; }
+        ImGui.TextDisabled($"{Settings.CustomCategories.Count} custom categories");
         for (var index = 0; index < Settings.CustomCategories.Count; index++)
         {
             var rule = Settings.CustomCategories[index];
             ImGui.PushID(rule.Id);
             ImGui.Separator();
             var enabled = rule.Enabled;
-            if (ImGui.Checkbox("Aktiv", ref enabled)) { rule.Enabled = enabled; plugin.Save(); }
+            if (ImGui.Checkbox("Enabled", ref enabled)) { rule.Enabled = enabled; plugin.Save(); }
             ImGui.SameLine();
-            if (ImGui.SmallButton("Nach oben") && index > 0)
+            if (ImGui.SmallButton("Move up") && index > 0)
             {
                 (Settings.CustomCategories[index - 1], Settings.CustomCategories[index]) = (rule, Settings.CustomCategories[index - 1]);
                 plugin.Save(); ImGui.PopID(); break;
             }
             ImGui.SameLine();
-            if (ImGui.SmallButton("Nach unten") && index < Settings.CustomCategories.Count - 1)
+            if (ImGui.SmallButton("Move down") && index < Settings.CustomCategories.Count - 1)
             {
                 (Settings.CustomCategories[index + 1], Settings.CustomCategories[index]) = (rule, Settings.CustomCategories[index + 1]);
                 plugin.Save(); ImGui.PopID(); break;
             }
             ImGui.SameLine();
-            if (ImGui.SmallButton("Löschen"))
+            if (ImGui.SmallButton("Delete"))
             {
                 Settings.CustomCategories.RemoveAt(index);
                 foreach (var key in Settings.CategoryOverrides.Where(p => p.Value == rule.Id).Select(p => p.Key).ToArray()) Settings.CategoryOverrides.Remove(key);
@@ -128,41 +169,69 @@ internal sealed class ConfigWindow : NativeAwareWindow
             }
             var name = rule.Name;
             ImGui.SetNextItemWidth(-70);
-            if (ImGui.InputText("Name", ref name, 80)) { rule.Name = name; plugin.Save(); }
-            var query = rule.Query;
-            ImGui.SetNextItemWidth(-70);
-            if (ImGui.InputTextWithHint("Regel", "z. B. hq ilvl:>=600 oder category:Materia", ref query, 512)) { rule.Query = query; plugin.Save(); }
+            if (ImGui.InputText("Category name##category_name", ref name, 80))
+            {
+                rule.Name = name;
+                plugin.Save();
+            }
+            rule.Rules ??= [];
+            if (rule.Rules.Count == 0) rule.Rules.Add(rule.Query);
+            for (var ruleIndex = 0; ruleIndex < rule.Rules.Count; ruleIndex++)
+            {
+                var query = rule.Rules[ruleIndex];
+                ImGui.SetNextItemWidth(-120);
+                if (ImGui.InputTextWithHint($"Rule {ruleIndex + 1}##rule_{ruleIndex}", "e.g. name:\"AAC Illustrated\"", ref query, 512))
+                {
+                    rule.Rules[ruleIndex] = query;
+                    rule.Query = rule.Rules[0];
+                    plugin.Save();
+                }
+                ImGui.SameLine();
+                if (ImGui.SmallButton($"+##add_rule_{ruleIndex}"))
+                {
+                    rule.Rules.Insert(ruleIndex + 1, string.Empty);
+                    plugin.Save();
+                    break;
+                }
+                ImGui.SameLine();
+                if (ImGui.SmallButton($"-##remove_rule_{ruleIndex}") && rule.Rules.Count > 1)
+                {
+                    rule.Rules.RemoveAt(ruleIndex);
+                    rule.Query = rule.Rules[0];
+                    plugin.Save();
+                    break;
+                }
+            }
             ImGui.PopID();
             ImGui.Spacing();
         }
-        ImGui.EndChild();
     }
 
     private static void DrawSearchHelp()
     {
-        ImGui.TextWrapped("Alle Suchbegriffe werden mit UND verknüpft. Namen und Kategorien stammen aus deiner Spielsprache. Groß- und Kleinschreibung spielt keine Rolle.");
+        ImGui.TextWrapped("All search terms are combined with AND. Names and categories come from your game language. Search is case-insensitive.");
         ImGui.Spacing();
         string[] examples =
         [
-            "Mythril                 Name oder Kategorie enthält Mythril",
-            "\"Heiliger Regenbogen\"   Zusammenhängender Ausdruck",
-            "hq / nq                 Hohe / normale Qualität",
-            "favorite                Als Favorit markiert",
-            "new                     Neu hinzugekommen",
-            "collectable             Sammlerstücke",
-            "-collectable            Sammlerstücke ausschließen",
-            "source:bags             Normales Inventar",
-            "source:armory           Arsenal",
-            "source:equipped         Angelegte Ausrüstung",
-            "source:saddlebag         Chocobo-Satteltasche",
-            "source:premium          Premium-Satteltasche",
-            "id:10                   Bestimmte Item-ID",
-            "ilvl:>=600              Itemlevel mindestens 600",
-            "category:Materia        Spielkategorie enthält Materia",
-            "hq -favorite            HQ und kein Favorit",
+            "Mythril                 Name or category contains Mythril",
+            "\"Holy Rainbow\"        Exact phrase",
+            "hq / nq                 High / normal quality",
+            "favorite                Marked as favorite",
+            "new                     Recently added",
+            "collectable             Collectable items",
+            "-collectable            Exclude collectable items",
+            "source:bags             Normal bags",
+            "source:armory           Armoury",
+            "source:equipped         Equipped gear",
+            "source:saddlebag         Chocobo saddlebag",
+            "source:premium          Premium saddlebag",
+            "id:10                   Specific item ID",
+            "ilvl:>=600              Item level at least 600",
+            "category:Materia        Game category contains Materia",
+            "hq -favorite            HQ and not a favorite",
         ];
         foreach (var example in examples) ImGui.TextUnformatted(example);
         ImGui.Spacing();
-        ImGui.TextWrapped("Die gleiche Syntax gilt für eigene Kategorieregeln. Die erste passende Regel gewinnt; ihre Reihenfolge kannst du ändern. Manuelle Zuordnungen bleiben davon unabhängig.");
+        ImGui.TextWrapped("The same syntax applies to custom category rules. The first matching rule wins; you can change their order. Manual assignments remain independent.");
     }
 }

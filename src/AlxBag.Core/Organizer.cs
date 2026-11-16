@@ -6,8 +6,11 @@ public static class Organizer
         string? query = "")
     {
         var searchTerms = SearchQuery.Tokenize(query);
-        var categories = BuiltInCategories.All.ToDictionary(c => c.Id, StringComparer.Ordinal);
-        var customRules = new List<(CategoryRule Rule, IReadOnlyList<string> Terms)>();
+        var categories = BuiltInCategories.All
+            .Select(c => BuiltInCategories.WithName(c, preferences))
+            .Where(c => !preferences.DisabledCategories.Contains(c.Id) || c.Id == BuiltInCategories.Other.Id)
+            .ToDictionary(c => c.Id, StringComparer.Ordinal);
+        var customRules = new List<(CategoryRule Rule, IReadOnlyList<IReadOnlyList<string>> Rules)>();
         var order = new Dictionary<string, int>(StringComparer.Ordinal) { [BuiltInCategories.Favorites.Id] = 0 };
         var rank = 1;
         foreach (var category in preferences.CustomCategories)
@@ -17,12 +20,21 @@ public static class Organizer
             order[category.Id] = rank++;
             if (category.Enabled && !string.IsNullOrWhiteSpace(category.Query))
             {
-                var terms = SearchQuery.Tokenize(category.Query);
-                if (terms.Count > 0) customRules.Add((category, terms));
+                var queries = category.Rules.Count > 0 ? category.Rules : [category.Query];
+                var rules = queries.Select(SearchQuery.Tokenize).Where(t => t.Count > 0).ToArray();
+                if (rules.Length > 0) customRules.Add((category, rules));
             }
         }
         foreach (var category in BuiltInCategories.All)
             if (!order.ContainsKey(category.Id)) order[category.Id] = rank++;
+        if (preferences.CategoryOrder.Count > 0)
+        {
+            var saved = preferences.CategoryOrder
+                .Select((id, index) => (id, index))
+                .ToDictionary(x => x.id, x => x.index, StringComparer.Ordinal);
+            foreach (var id in order.Keys.ToArray())
+                if (saved.TryGetValue(id, out var index)) order[id] = index;
+        }
 
         var byCategory = new Dictionary<string, List<InventoryEntry>>(StringComparer.Ordinal);
         foreach (var item in entries)
@@ -34,10 +46,11 @@ public static class Organizer
             if (preferences.CategoryOverrides.TryGetValue(item.ItemId, out var assigned) && categories.ContainsKey(assigned))
                 categoryId = assigned;
             if (categoryId is null)
-                foreach (var (rule, terms) in customRules)
-                    if (SearchQuery.Matches(item, preferences, terms)) { categoryId = rule.Id; break; }
+                foreach (var (rule, rules) in customRules)
+                    if (rules.Any(terms => SearchQuery.Matches(item, preferences, terms))) { categoryId = rule.Id; break; }
             categoryId ??= preferences.Favorites.Contains(item.ItemId)
                 ? BuiltInCategories.Favorites.Id : BuiltInCategories.Resolve(item).Id;
+            if (!categories.ContainsKey(categoryId)) categoryId = BuiltInCategories.Other.Id;
             if (!byCategory.TryGetValue(categoryId, out var list))
                 byCategory.Add(categoryId, list = []);
             list.Add(item);
@@ -64,6 +77,15 @@ public static class Organizer
                     ? stacks.OrderByDescending(s => s.Quantity) : stacks.OrderBy(s => s.Quantity),
                 SortMode.ItemLevel => preferences.Descending
                     ? stacks.OrderByDescending(s => s.Entry.ItemLevel) : stacks.OrderBy(s => s.Entry.ItemLevel),
+                SortMode.Rarity => preferences.Descending
+                    ? stacks.OrderByDescending(s => s.Entry.Rarity) : stacks.OrderBy(s => s.Entry.Rarity),
+                SortMode.Quality => preferences.Descending
+                    ? stacks.OrderByDescending(s => s.Entry.IsHq) : stacks.OrderBy(s => s.Entry.IsHq),
+                SortMode.Source => preferences.Descending
+                    ? stacks.OrderByDescending(s => s.Entry.Source).ThenByDescending(s => s.Entry.Container).ThenByDescending(s => s.Entry.Slot)
+                    : stacks.OrderBy(s => s.Entry.Source).ThenBy(s => s.Entry.Container).ThenBy(s => s.Entry.Slot),
+                SortMode.Newest => preferences.Descending
+                    ? stacks.OrderByDescending(s => s.IsNew) : stacks.OrderBy(s => s.IsNew),
                 _ => preferences.Descending
                     ? stacks.OrderByDescending(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase)
                     : stacks.OrderBy(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase),
