@@ -3,7 +3,7 @@ namespace AlxBag.Core;
 public static class BuiltInCategories
 {
     public static readonly CategoryDefinition Favorites = new("favorites", "Favorites");
-    public static readonly CategoryDefinition Weapons = new("weapons", "Waffen");
+    public static readonly CategoryDefinition Weapons = new("weapons", "Weapons");
     public static readonly CategoryDefinition Armor = new("armor", "Armor");
     public static readonly CategoryDefinition Accessories = new("accessories", "Accessoires");
     public static readonly CategoryDefinition GatheringTools = new("gathering-tools", "Gathering Tools");

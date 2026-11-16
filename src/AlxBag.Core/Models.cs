@@ -39,7 +39,6 @@ public sealed class BagPreferences
     public HashSet<string> CollapsedCategories { get; set; } = [];
     public Dictionary<string, string> CategoryNames { get; set; } = [];
     public HashSet<string> DisabledCategories { get; set; } = [];
-    public List<string> CategoryOrder { get; set; } = [];
     public bool MergeStacks { get; set; } = true;
     public SortMode SortMode { get; set; } = SortMode.Name;
     public bool Descending { get; set; }

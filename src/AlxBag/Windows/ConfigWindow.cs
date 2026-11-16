@@ -99,7 +99,7 @@ internal sealed class ConfigWindow : NativeAwareWindow
     private void DrawRules()
     {
         ImGui.TextUnformatted("Built-in categories");
-        ImGui.TextDisabled("Rename, disable or reorder automatic categories. Disabled items are placed in Other.");
+        ImGui.TextDisabled("Rename or disable automatic categories. Disabled items are placed in Other.");
         for (var index = 0; index < BuiltInCategories.All.Count; index++)
         {
             var category = BuiltInCategories.All[index];
@@ -114,20 +114,6 @@ internal sealed class ConfigWindow : NativeAwareWindow
             ImGui.SameLine();
             var name = Settings.CategoryNames.GetValueOrDefault(category.Id, category.Name);
             if (ImGui.InputText("##name", ref name, 80)) { Settings.CategoryNames[category.Id] = name; plugin.Save(); }
-            ImGui.SameLine();
-            if (ImGui.SmallButton("Up") && index > 0)
-            {
-                Settings.CategoryOrder = BuiltInCategories.All.Select(c => c.Id).ToList();
-                (Settings.CategoryOrder[index], Settings.CategoryOrder[index - 1]) = (Settings.CategoryOrder[index - 1], Settings.CategoryOrder[index]);
-                plugin.Save();
-            }
-            ImGui.SameLine();
-            if (ImGui.SmallButton("Down") && index < BuiltInCategories.All.Count - 1)
-            {
-                Settings.CategoryOrder = BuiltInCategories.All.Select(c => c.Id).ToList();
-                (Settings.CategoryOrder[index], Settings.CategoryOrder[index + 1]) = (Settings.CategoryOrder[index + 1], Settings.CategoryOrder[index]);
-                plugin.Save();
-            }
             ImGui.PopID();
         }
         ImGui.Separator();
@@ -147,18 +133,6 @@ internal sealed class ConfigWindow : NativeAwareWindow
             ImGui.Separator();
             var enabled = rule.Enabled;
             if (ImGui.Checkbox("Enabled", ref enabled)) { rule.Enabled = enabled; plugin.Save(); }
-            ImGui.SameLine();
-            if (ImGui.SmallButton("Move up") && index > 0)
-            {
-                (Settings.CustomCategories[index - 1], Settings.CustomCategories[index]) = (rule, Settings.CustomCategories[index - 1]);
-                plugin.Save(); ImGui.PopID(); break;
-            }
-            ImGui.SameLine();
-            if (ImGui.SmallButton("Move down") && index < Settings.CustomCategories.Count - 1)
-            {
-                (Settings.CustomCategories[index + 1], Settings.CustomCategories[index]) = (rule, Settings.CustomCategories[index + 1]);
-                plugin.Save(); ImGui.PopID(); break;
-            }
             ImGui.SameLine();
             if (ImGui.SmallButton("Delete"))
             {

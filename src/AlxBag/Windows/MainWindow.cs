@@ -364,17 +364,17 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
     {
         ImGui.TextColored(Muted, "CATEGORIES");
         if (ImGui.Selectable($"All ({groups.Sum(g => g.Items.Count)})", selectedCategory is null)) selectedCategory = null;
-        foreach (var group in groups)
+        var sidebarGroups = groups
+            .Select(group => (Id: group.CategoryId, Name: group.CategoryName, Count: group.Items.Count))
+            .ToList();
+        foreach (var custom in Settings.CustomCategories.Where(c => sidebarGroups.All(g => g.Id != c.Id)))
+            sidebarGroups.Add((custom.Id, custom.Name, 0));
+        sidebarGroups = sidebarGroups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        foreach (var group in sidebarGroups)
         {
-            if (ImGui.Selectable($"{group.CategoryName} ({group.Items.Count})##{group.CategoryId}", selectedCategory == group.CategoryId))
-                selectedCategory = group.CategoryId;
-            AcceptCategoryDrop(group.CategoryId);
-        }
-        foreach (var custom in Settings.CustomCategories.Where(c => groups.All(g => g.CategoryId != c.Id)))
-        {
-            if (ImGui.Selectable($"{custom.Name} (0)##{custom.Id}", selectedCategory == custom.Id))
-                selectedCategory = custom.Id;
-            AcceptCategoryDrop(custom.Id);
+            if (ImGui.Selectable($"{group.Name} ({group.Count})##{group.Id}", selectedCategory == group.Id))
+                selectedCategory = group.Id;
+            AcceptCategoryDrop(group.Id);
         }
         ImGui.Separator();
         if (ImGui.Selectable($"Free slots ({CountFreeSlots()})", selectedCategory == FreeSlotsCategory))

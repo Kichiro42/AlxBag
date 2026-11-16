@@ -19,7 +19,6 @@ public sealed class Configuration : IPluginConfiguration
         Settings.CollapsedCategories ??= [];
         Settings.CategoryNames ??= [];
         Settings.DisabledCategories ??= [];
-        Settings.CategoryOrder ??= [];
         Settings.CustomCategories = Settings.CustomCategories.Where(c => c is not null).ToList();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var category in Settings.CustomCategories)

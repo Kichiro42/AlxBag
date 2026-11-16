@@ -27,14 +27,6 @@ public static class Organizer
         }
         foreach (var category in BuiltInCategories.All)
             if (!order.ContainsKey(category.Id)) order[category.Id] = rank++;
-        if (preferences.CategoryOrder.Count > 0)
-        {
-            var saved = preferences.CategoryOrder
-                .Select((id, index) => (id, index))
-                .ToDictionary(x => x.id, x => x.index, StringComparer.Ordinal);
-            foreach (var id in order.Keys.ToArray())
-                if (saved.TryGetValue(id, out var index)) order[id] = index;
-        }
 
         var byCategory = new Dictionary<string, List<InventoryEntry>>(StringComparer.Ordinal);
         foreach (var item in entries)
