@@ -32,19 +32,31 @@ jobs:
 
   codeql:
     name: CodeQL
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     permissions:
       actions: read
       contents: read
       security-events: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download Dalamud release dependencies
+        shell: pwsh
+        run: |
+          $dependencyDirectory = Join-Path $env:RUNNER_TEMP 'alxbag-dalamud-codeql'
+          $archive = Join-Path $env:RUNNER_TEMP 'alxbag-dalamud-codeql.zip'
+          Invoke-WebRequest -Uri 'https://goatcorp.github.io/dalamud-distrib/latest.zip' -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $dependencyDirectory -Force
+          "DALAMUD_HOME=$dependencyDirectory" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
         with:
           languages: csharp
-      - name: Autobuild for CodeQL
-        uses: github/codeql-action/autobuild@v3
+      - name: Build for CodeQL
+        shell: pwsh
+        run: dotnet build src/AlxBag/AlxBag.csproj --configuration Release
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v3
 
