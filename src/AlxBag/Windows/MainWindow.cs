@@ -374,7 +374,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         {
             if (ImGui.Selectable($"{group.Name} ({group.Count})##{group.Id}", selectedCategory == group.Id))
                 selectedCategory = group.Id;
-            AcceptCategoryDrop(group.Id);
+            if (!IsVirtualCategory(group.Id)) AcceptCategoryDrop(group.Id);
         }
         ImGui.Separator();
         if (ImGui.Selectable($"Free slots ({CountFreeSlots()})", selectedCategory == FreeSlotsCategory))
@@ -517,7 +517,6 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         var bounds = new Vector2(list ? ImGui.GetContentRegionAvail().X : size, size);
         ImGui.InvisibleButton("item", bounds);
         var hovered = ImGui.IsItemHovered();
-        if (hovered && !plugin.IsNativeInteractionActive) ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         if (ImGui.IsItemActivated())
         {
             categoryDragGesture = ImGui.GetIO().KeyCtrl;
@@ -533,6 +532,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         var border = item.IsNew && Settings.HighlightNew ? Accent : RarityColor(entry.Rarity);
         draw.AddRect(start, start + new Vector2(size), ImGui.GetColorU32(border), 4, ImDrawFlags.None, 1.5f);
         if (favorite) DrawShadowText(start + new Vector2(3, 1), "*", new(1, 0.83f, 0.35f, 1));
+        if (Settings.PinnedItems.Contains(entry.ItemId)) DrawShadowText(start + new Vector2(3, size - 17), "P", new(0.45f, 0.85f, 1f, 1));
         if (!list && item.Quantity > 1)
         {
             var quantity = item.Quantity.ToString("N0");
@@ -613,6 +613,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         ImGui.Separator();
             if (entry.Source == InventorySource.Bags && !entry.IsCollectable && !entry.IsEquippable && ImGui.MenuItem("Use")) UseItem(entry);
         if (ImGui.MenuItem(Settings.Favorites.Contains(entry.ItemId) ? "Remove favorite" : "Mark as favorite")) ToggleFavorite(entry.ItemId);
+        if (ImGui.MenuItem(Settings.PinnedItems.Contains(entry.ItemId) ? "Unpin item" : "Pin item")) TogglePinned(entry.ItemId);
         if (ImGui.BeginMenu("Assign category"))
         {
             if (ImGui.MenuItem("Automatic", "", !Settings.CategoryOverrides.ContainsKey(entry.ItemId)))
@@ -644,7 +645,18 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
     {
         if (!Settings.Favorites.Add(id)) Settings.Favorites.Remove(id);
         plugin.Save();
+        Invalidate();
     }
+
+    private void TogglePinned(uint id)
+    {
+        if (!Settings.PinnedItems.Add(id)) Settings.PinnedItems.Remove(id);
+        plugin.Save();
+        Invalidate();
+    }
+
+    private static bool IsVirtualCategory(string id) => id is
+        BagPreferences.PinnedCategoryId or BagPreferences.RecentCategoryId;
 
     private void OpenContext(InventoryEntry entry)
     {

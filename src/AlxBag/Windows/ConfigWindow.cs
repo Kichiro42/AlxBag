@@ -73,6 +73,10 @@ internal sealed class ConfigWindow : NativeAwareWindow
         ImGui.TextDisabled("HQ/NQ remain separate; equipment and collectables remain individual.");
         var highlight = Settings.HighlightNew;
         if (ImGui.Checkbox("Highlight new items", ref highlight)) { Settings.HighlightNew = highlight; plugin.Save(); }
+        var showPinned = Settings.ShowPinnedItems;
+        if (ImGui.Checkbox("Show Pinned Items category", ref showPinned)) { Settings.ShowPinnedItems = showPinned; plugin.Save(); }
+        var showRecent = Settings.ShowRecentItems;
+        if (ImGui.Checkbox("Show Recent Items category", ref showRecent)) { Settings.ShowRecentItems = showRecent; plugin.Save(); }
         var size = Settings.IconSize;
         ImGui.SetNextItemWidth(260);
         if (ImGui.SliderInt("Icon size", ref size, 32, 80)) { Settings.IconSize = size; plugin.Save(); }

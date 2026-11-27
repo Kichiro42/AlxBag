@@ -14,6 +14,7 @@ public sealed class Configuration : IPluginConfiguration
         Settings ??= new();
         Settings.IncludedSources ??= [InventorySource.Bags];
         Settings.Favorites ??= [];
+        Settings.PinnedItems ??= [];
         Settings.CategoryOverrides ??= [];
         Settings.CustomCategories ??= [];
         Settings.CollapsedCategories ??= [];

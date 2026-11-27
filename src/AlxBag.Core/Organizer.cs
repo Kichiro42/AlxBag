@@ -29,10 +29,13 @@ public static class Organizer
             if (!order.ContainsKey(category.Id)) order[category.Id] = rank++;
 
         var byCategory = new Dictionary<string, List<InventoryEntry>>(StringComparer.Ordinal);
+        var visibleEntries = new List<InventoryEntry>();
         foreach (var item in entries)
         {
             if (item.ItemId == 0 || item.Quantity == 0 || !preferences.IncludedSources.Contains(item.Source)
                 || !SearchQuery.Matches(item, preferences, searchTerms)) continue;
+
+            visibleEntries.Add(item);
 
             string? categoryId = null;
             if (preferences.CategoryOverrides.TryGetValue(item.ItemId, out var assigned) && categories.ContainsKey(assigned))
@@ -87,6 +90,30 @@ public static class Organizer
                 .ThenBy(s => s.Entry.Container).ThenBy(s => s.Entry.Slot).ToArray();
             result.Add(new BagGroup(categoryId, categories[categoryId].Name, Array.AsReadOnly(orderedItems)));
         }
+
+        // These are intentionally virtual views: an item remains in its normal
+        // category and can also appear in Pinned, Recent, or Junk.
+        AddVirtual(BagPreferences.PinnedCategoryId, "Pinned Items",
+            preferences.ShowPinnedItems && preferences.PinnedItems.Count > 0
+                ? visibleEntries.Where(i => preferences.PinnedItems.Contains(i.ItemId)) : []);
+        AddVirtual(BagPreferences.RecentCategoryId, "Recent Items",
+            preferences.ShowRecentItems ? visibleEntries.Where(i => i.IsNew) : []);
         return result.AsReadOnly();
+
+        void AddVirtual(string id, string name, IEnumerable<InventoryEntry> source)
+        {
+            var items = source.ToList();
+            if (items.Count == 0) return;
+            var stacks = items.GroupBy(i => (i.ItemId, i.IsHq, i.IsCollectable))
+                .Select(group =>
+                {
+                    var slots = group.OrderBy(i => i.Source).ThenBy(i => i.Container).ThenBy(i => i.Slot).ToArray();
+                    return new ItemStack(slots[0], Array.AsReadOnly(slots), slots.Aggregate(0UL, (sum, slot) => sum + slot.Quantity), slots.Any(slot => slot.IsNew));
+                });
+            var ordered = preferences.Descending
+                ? stacks.OrderByDescending(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase)
+                : stacks.OrderBy(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase);
+            result.Insert(0, new BagGroup(id, name, Array.AsReadOnly(ordered.ThenBy(s => s.Entry.ItemId).ToArray())));
+        }
     }
 }

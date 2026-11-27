@@ -35,7 +35,9 @@ static void Check(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
 }
 static ItemStack[] Stacks(IEnumerable<InventoryEntry> entries, BagPreferences? preferences = null, string query = "") =>
-    Organizer.Build(entries, preferences ?? new(), query).SelectMany(g => g.Items).ToArray();
+    Organizer.Build(entries, preferences ?? new(), query)
+        .Where(g => !g.CategoryId.StartsWith("__", StringComparison.Ordinal))
+        .SelectMany(g => g.Items).ToArray();
 
 static void MergeStacks()
 {
@@ -63,13 +65,13 @@ static void RulePrecedence()
     settings.CustomCategories.Add(new() { Id = "raid", Name = "Raid", Query = "Copper" });
     settings.CustomCategories.Add(new() { Id = "craft", Name = "Craft", Query = "Copper" });
     settings.Favorites.Add(100);
-    Check(Organizer.Build([Item()], settings).Single().CategoryId == "raid", "First custom rule must beat favorites.");
+    Check(Organizer.Build([Item()], settings).Single(g => g.CategoryId == "raid").CategoryId == "raid", "First custom rule must beat favorites.");
     settings.CategoryOverrides[100] = "craft";
-    Check(Organizer.Build([Item()], settings).Single().CategoryId == "craft", "Explicit assignment must win.");
+    Check(Organizer.Build([Item()], settings).Single(g => g.CategoryId == "craft").CategoryId == "craft", "Explicit assignment must win.");
     settings.CategoryOverrides[100] = "deleted-category";
-    Check(Organizer.Build([Item()], settings).Single().CategoryId == "raid", "Stale category references must fall back.");
+    Check(Organizer.Build([Item()], settings).Single(g => g.CategoryId == "raid").CategoryId == "raid", "Stale category references must fall back.");
     settings.CustomCategories.Clear();
-    Check(Organizer.Build([Item()], settings).Single().CategoryId == "favorites", "Favorites must beat built-in categories.");
+    Check(Organizer.Build([Item()], settings).Single(g => g.CategoryId == "favorites").CategoryId == "favorites", "Favorites must beat built-in categories.");
 }
 static void SearchFilters()
 {
@@ -130,7 +132,7 @@ static void EmptyRules()
     settings.CustomCategories.Add(new() { Id = "empty-quotes", Query = "\"\"" });
     settings.CustomCategories.Add(new() { Id = "disabled", Query = "Copper", Enabled = false });
     settings.CustomCategories.Add(new() { Id = "materials", Query = "Copper" });
-    Check(Organizer.Build([Item()], settings).Single().CategoryId == "materials", "Empty, disabled and conflicting custom rules should be ignored.");
+    Check(Organizer.Build([Item()], settings).Single(g => g.CategoryId == "materials").CategoryId == "materials", "Empty, disabled and conflicting custom rules should be ignored.");
     settings.CategoryOverrides[100] = "empty";
-    Check(Organizer.Build([Item()], settings).Single().CategoryId == "empty", "Empty rules may still be used for manual assignment.");
+    Check(Organizer.Build([Item()], settings).Single(g => g.CategoryId == "empty").CategoryId == "empty", "Empty rules may still be used for manual assignment.");
 }

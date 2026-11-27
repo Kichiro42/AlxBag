@@ -29,11 +29,14 @@ public sealed record InventoryEntry
 
 public sealed class BagPreferences
 {
+    public const string PinnedCategoryId = "__pinned";
+    public const string RecentCategoryId = "__recent";
     public bool MinimalistMode { get; set; }
     public bool AdaptiveCategories { get; set; }
     public bool AlphabeticalCategories { get; set; }
     public HashSet<InventorySource> IncludedSources { get; set; } = [InventorySource.Bags];
     public HashSet<uint> Favorites { get; set; } = [];
+    public HashSet<uint> PinnedItems { get; set; } = [];
     public Dictionary<uint, string> CategoryOverrides { get; set; } = [];
     public List<CategoryRule> CustomCategories { get; set; } = [];
     public HashSet<string> CollapsedCategories { get; set; } = [];
@@ -46,6 +49,8 @@ public sealed class BagPreferences
     public ViewMode ViewMode { get; set; } = ViewMode.Grid;
     public bool AutoOpen { get; set; } = true;
     public bool HighlightNew { get; set; } = true;
+    public bool ShowPinnedItems { get; set; } = true;
+    public bool ShowRecentItems { get; set; } = true;
 }
 
 public sealed class CategoryRule
