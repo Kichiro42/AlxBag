@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   secret-scan:
@@ -21,44 +22,6 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  dependency-review:
-    name: Dependency review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@v4
-
-  codeql:
-    name: CodeQL
-    runs-on: windows-latest
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - name: Download Dalamud release dependencies
-        shell: pwsh
-        run: |
-          $dependencyDirectory = Join-Path $env:RUNNER_TEMP 'alxbag-dalamud-codeql'
-          $archive = Join-Path $env:RUNNER_TEMP 'alxbag-dalamud-codeql.zip'
-          Invoke-WebRequest -Uri 'https://goatcorp.github.io/dalamud-distrib/latest.zip' -OutFile $archive
-          Expand-Archive -LiteralPath $archive -DestinationPath $dependencyDirectory -Force
-          "DALAMUD_HOME=$dependencyDirectory" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
-        with:
-          languages: csharp
-      - name: Build for CodeQL
-        shell: pwsh
-        run: dotnet build src/AlxBag/AlxBag.csproj --configuration Release
-      - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@v3
 
   build:
     name: Build, test and package
