@@ -33,6 +33,11 @@ internal sealed class ConfigWindow : NativeAwareWindow
             DrawRules();
             ImGui.EndTabItem();
         }
+        if (ImGui.BeginTabItem("Retainer Categories"))
+        {
+            DrawRetainerRules();
+            ImGui.EndTabItem();
+        }
         if (ImGui.BeginTabItem("Search Help"))
         {
             DrawSearchHelp();
@@ -101,23 +106,41 @@ internal sealed class ConfigWindow : NativeAwareWindow
     }
 
     private void DrawRules()
+        => DrawCategoryRules(Settings, "Main inventory");
+
+    private void DrawRetainerRules()
     {
-        ImGui.TextUnformatted("Built-in categories");
+        var profile = Settings.RetainerCategories!;
+        var separate = Settings.SeparateRetainerCategories;
+        if (ImGui.Checkbox("Use separate Retainer categories", ref separate))
+        {
+            Settings.SeparateRetainerCategories = separate;
+            plugin.Save();
+        }
+        ImGui.BeginDisabled(!Settings.SeparateRetainerCategories);
+        ImGui.TextDisabled("When disabled, Retainers use the main inventory categories and rules.");
+        DrawCategoryRules(profile, "Retainer");
+        ImGui.EndDisabled();
+    }
+
+    private void DrawCategoryRules(BagPreferences target, string profileName)
+    {
+        ImGui.TextUnformatted($"Built-in categories · {profileName}");
         ImGui.TextDisabled("Rename or disable automatic categories. Disabled items are placed in Other.");
         for (var index = 0; index < BuiltInCategories.All.Count; index++)
         {
             var category = BuiltInCategories.All[index];
             if (category.Id == BuiltInCategories.Other.Id) continue;
             ImGui.PushID($"builtin_{category.Id}");
-            var enabled = !Settings.DisabledCategories.Contains(category.Id);
+            var enabled = !target.DisabledCategories.Contains(category.Id);
             if (ImGui.Checkbox("##enabled", ref enabled))
             {
-                if (enabled) Settings.DisabledCategories.Remove(category.Id); else Settings.DisabledCategories.Add(category.Id);
+                if (enabled) target.DisabledCategories.Remove(category.Id); else target.DisabledCategories.Add(category.Id);
                 plugin.Save();
             }
             ImGui.SameLine();
-            var name = Settings.CategoryNames.GetValueOrDefault(category.Id, category.Name);
-            if (ImGui.InputText("##name", ref name, 80)) { Settings.CategoryNames[category.Id] = name; plugin.Save(); }
+            var name = target.CategoryNames.GetValueOrDefault(category.Id, category.Name);
+            if (ImGui.InputText("##name", ref name, 80)) { target.CategoryNames[category.Id] = name; plugin.Save(); }
             ImGui.PopID();
         }
         ImGui.Separator();
@@ -125,14 +148,14 @@ internal sealed class ConfigWindow : NativeAwareWindow
         ImGui.Spacing();
         if (ImGui.Button("+ Custom category"))
         {
-            Settings.CustomCategories.Add(new CategoryRule());
+            target.CustomCategories.Add(new CategoryRule());
             plugin.Save();
         }
         ImGui.SameLine();
-        ImGui.TextDisabled($"{Settings.CustomCategories.Count} custom categories");
-        for (var index = 0; index < Settings.CustomCategories.Count; index++)
+        ImGui.TextDisabled($"{target.CustomCategories.Count} custom categories");
+        for (var index = 0; index < target.CustomCategories.Count; index++)
         {
-            var rule = Settings.CustomCategories[index];
+            var rule = target.CustomCategories[index];
             ImGui.PushID(rule.Id);
             ImGui.Separator();
             var enabled = rule.Enabled;
@@ -140,9 +163,9 @@ internal sealed class ConfigWindow : NativeAwareWindow
             ImGui.SameLine();
             if (ImGui.SmallButton("Delete"))
             {
-                Settings.CustomCategories.RemoveAt(index);
-                foreach (var key in Settings.CategoryOverrides.Where(p => p.Value == rule.Id).Select(p => p.Key).ToArray()) Settings.CategoryOverrides.Remove(key);
-                Settings.CollapsedCategories.Remove(rule.Id);
+                target.CustomCategories.RemoveAt(index);
+                foreach (var key in target.CategoryOverrides.Where(p => p.Value == rule.Id).Select(p => p.Key).ToArray()) target.CategoryOverrides.Remove(key);
+                target.CollapsedCategories.Remove(rule.Id);
                 plugin.Save(); ImGui.PopID(); break;
             }
             var name = rule.Name;

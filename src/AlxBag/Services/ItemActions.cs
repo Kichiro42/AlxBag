@@ -67,8 +67,8 @@ public sealed class ItemActions : IDisposable
         Error = null;
         if (disposed || interaction.IsActive)
             return false;
-        if (entry.Source != InventorySource.Bags || entry.IsCollectable || entry.IsEquippable)
-            return Fail("Using items here is available only for normal items in your bags. Use the game context menu otherwise.");
+        if ((entry.Source != InventorySource.Bags && entry.Source != InventorySource.Retainer) || entry.IsCollectable || entry.IsEquippable)
+            return Fail("Using this item is not available here. Use the game context menu instead.");
         BeginInteraction(expectingMenu: false);
         if (!framework.IsInFrameworkUpdateThread)
         {
@@ -185,6 +185,7 @@ public sealed class ItemActions : IDisposable
             InventorySource.Armory => ["ArmouryBoard"],
             InventorySource.Equipped => ["Character"],
             InventorySource.Saddlebag or InventorySource.PremiumSaddlebag => ["InventoryBuddy", "InventoryBuddy2"],
+            InventorySource.Retainer => ["Retainer", "RetainerItemList", "RetainerItemTransferList", "InventoryRetainer", "RetainerGrid0", "RetainerGrid1", "RetainerList"],
             _ => [],
         };
         foreach (var name in names)

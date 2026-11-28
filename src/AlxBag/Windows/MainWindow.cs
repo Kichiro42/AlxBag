@@ -5,6 +5,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AlxBag.Windows;
 
@@ -214,7 +215,14 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
             ImGui.EndPopup();
         }
         ImGui.SameLine();
-        ImGui.TextDisabled($"{groups.Sum(g => g.Items.Count)} stacks · {CountFreeSlots()} free slots");
+        ImGui.TextColored(new Vector4(1f, 0.82f, 0.25f, 1f), $"Gil: {CurrentGil():N0}");
+        ImGui.SameLine();
+        if (inventory.Capacity.TryGetValue(InventorySource.Bags, out var bagCapacity))
+        {
+            var free = Math.Max(0, bagCapacity.Capacity - bagCapacity.Used);
+            ImGui.TextColored(Accent, $"Bags: {free} free · {bagCapacity.Used}/{bagCapacity.Capacity} used");
+        }
+        else ImGui.TextDisabled("Bags: not loaded");
         ImGui.SameLine();
         if (ImGui.Button(Settings.Descending ? "Desc##compact-sortdir" : "Asc##compact-sortdir"))
         {
@@ -327,6 +335,9 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         if (!inventory.IsLoggedIn || !inventory.IsReady) return;
         var availableWidth = ImGui.GetContentRegionAvail().X;
         var rowWidth = 0f;
+        var gilLabel = $"Gil: {CurrentGil():N0}";
+        ImGui.TextColored(new Vector4(1f, 0.82f, 0.25f, 1f), gilLabel);
+        rowWidth = ImGui.CalcTextSize(gilLabel).X;
         foreach (var source in Enum.GetValues<InventorySource>())
         {
             // Normal bag capacity stays visible even when another source/filter
@@ -360,6 +371,12 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         }
     }
 
+    private static unsafe uint CurrentGil()
+    {
+        var manager = InventoryManager.Instance();
+        return manager == null ? 0u : manager->GetGil();
+    }
+
     private void DrawSidebar()
     {
         ImGui.TextColored(Muted, "CATEGORIES");
@@ -367,8 +384,6 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         var sidebarGroups = groups
             .Select(group => (Id: group.CategoryId, Name: group.CategoryName, Count: group.Items.Count))
             .ToList();
-        foreach (var custom in Settings.CustomCategories.Where(c => sidebarGroups.All(g => g.Id != c.Id)))
-            sidebarGroups.Add((custom.Id, custom.Name, 0));
         sidebarGroups = sidebarGroups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         foreach (var group in sidebarGroups)
         {
@@ -512,7 +527,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
     {
         var entry = item.Entry;
         ImGui.PushID($"{groupId}:{index}:{entry.Container}:{entry.Slot}");
-        var size = list ? 36f : Settings.IconSize;
+        var size = (float)Settings.IconSize;
         var start = ImGui.GetCursorScreenPos();
         var bounds = new Vector2(list ? ImGui.GetContentRegionAvail().X : size, size);
         ImGui.InvisibleButton("item", bounds);
@@ -699,6 +714,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         InventorySource.Equipped => "Equipped",
         InventorySource.Saddlebag => "Saddlebag",
         InventorySource.PremiumSaddlebag => "Premium",
+        InventorySource.Retainer => "Retainer",
         _ => source.ToString(),
     };
 

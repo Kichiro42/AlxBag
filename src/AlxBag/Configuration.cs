@@ -20,6 +20,8 @@ public sealed class Configuration : IPluginConfiguration
         Settings.CollapsedCategories ??= [];
         Settings.CategoryNames ??= [];
         Settings.DisabledCategories ??= [];
+        Settings.RetainerCategories ??= new() { IsRetainerProfile = true };
+        Settings.RetainerCategories.IsRetainerProfile = true;
         Settings.CustomCategories = Settings.CustomCategories.Where(c => c is not null).ToList();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var category in Settings.CustomCategories)

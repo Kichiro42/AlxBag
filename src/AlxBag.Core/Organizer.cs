@@ -32,7 +32,8 @@ public static class Organizer
         var visibleEntries = new List<InventoryEntry>();
         foreach (var item in entries)
         {
-            if (item.ItemId == 0 || item.Quantity == 0 || !preferences.IncludedSources.Contains(item.Source)
+            if (item.ItemId == 0 || item.Quantity == 0 ||
+                !preferences.IncludedSources.Contains(item.Source)
                 || !SearchQuery.Matches(item, preferences, searchTerms)) continue;
 
             visibleEntries.Add(item);

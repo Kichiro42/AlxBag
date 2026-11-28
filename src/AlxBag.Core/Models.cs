@@ -1,6 +1,6 @@
 namespace AlxBag.Core;
 
-public enum InventorySource { Bags, Armory, Equipped, Saddlebag, PremiumSaddlebag }
+public enum InventorySource { Bags, Armory, Equipped, Saddlebag, PremiumSaddlebag, Retainer }
 public enum SortMode { Name, Quantity, ItemLevel, Rarity, Quality, Source, Newest }
 public enum ViewMode { Grid, List, ListMini, GridFreeSlots }
 
@@ -49,6 +49,9 @@ public sealed class BagPreferences
     public ViewMode ViewMode { get; set; } = ViewMode.Grid;
     public bool AutoOpen { get; set; } = true;
     public bool HighlightNew { get; set; } = true;
+    public bool SeparateRetainerCategories { get; set; }
+    public BagPreferences? RetainerCategories { get; set; }
+    public bool IsRetainerProfile { get; set; }
     public bool ShowPinnedItems { get; set; } = true;
     public bool ShowRecentItems { get; set; } = true;
 }

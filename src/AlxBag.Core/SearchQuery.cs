@@ -89,6 +89,7 @@ public static class SearchQuery
         "equipped" => source == InventorySource.Equipped,
         "saddlebag" => source == InventorySource.Saddlebag,
         "premium" or "premiumsaddlebag" => source == InventorySource.PremiumSaddlebag,
+        "retainer" => source == InventorySource.Retainer,
         _ => false,
     };
 
