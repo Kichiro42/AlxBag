@@ -7,11 +7,11 @@
     "Changelog": "- Added isolated profiles for layout, categories, rules, favorites, pinned/recent items, and Retainer settings\n- Added the AlxBag icon to the Dalamud plugin browser and About page\n- Added a visible Ko-fi support link",
     "IsHide": false,
     "InternalName": "AlxBag",
-    "AssemblyVersion": "0.1.12.1",
+    "AssemblyVersion": "1.0.0",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
-    "DownloadLinkInstall": "https://github.com/Kichiro42/AlxBag/releases/download/v0.1.12.1/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Kichiro42/AlxBag/releases/download/v0.1.12.1/latest.zip",
+    "DownloadLinkInstall": "https://github.com/Kichiro42/AlxBag/releases/download/v1.0.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Kichiro42/AlxBag/releases/download/v1.0.0/latest.zip",
     "RepoUrl": "https://github.com/Kichiro42/AlxBag",
     "IconUrl": "https://raw.githubusercontent.com/Kichiro42/AlxBag/main/assets/alxbag-icon.png"
   }
