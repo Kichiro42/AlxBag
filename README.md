@@ -1,7 +1,5 @@
 # AlxBag
 
-[Support AlxBag on Ko-fi](https://ko-fi.com/kichiro42)
-
 A categorized inventory view for **XIVLauncher / Dalamud**. This version targets Windows x64, **Dalamud API 15**, and .NET 10.
 
 AlxBag displays items in one categorized bag. Custom categories, search rules, and favorites control the presentation. Categorization changes the AlxBag view only; it never moves items between actual in-game slots.
