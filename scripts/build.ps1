@@ -101,7 +101,9 @@ try {
     $packageFiles += $targetAssembly
     $iconSource = Join-Path $repositoryRoot 'assets\alxbag-icon.png'
     if (Test-Path -LiteralPath $iconSource -PathType Leaf) {
-        Copy-Item -LiteralPath $iconSource -Destination (Join-Path $packageDirectory 'alxbag-icon.png') -Force
+        $targetIcon = Join-Path $packageDirectory 'alxbag-icon.png'
+        Copy-Item -LiteralPath $iconSource -Destination $targetIcon -Force
+        $packageFiles += $targetIcon
         Copy-Item -LiteralPath $iconSource -Destination (Join-Path $buildDirectory 'alxbag-icon.png') -Force
     }
     Compress-Archive -LiteralPath $packageFiles -DestinationPath $archivePath -Force

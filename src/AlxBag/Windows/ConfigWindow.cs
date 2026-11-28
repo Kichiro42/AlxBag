@@ -85,6 +85,8 @@ internal sealed class ConfigWindow : NativeAwareWindow
         ImGui.Text($"Developed by: {ProjectInfo.Author}");
         ImGui.Text($"Published by: {ProjectInfo.Publisher}");
         ImGui.Spacing();
+        ImGui.TextWrapped("The original FFXIV inventory and Retainer windows remain visible and AlxBag can be positioned over them. Retainer items support right-click context actions in AlxBag; direct drag-and-drop, left-click use and double-click actions must be performed in the original Retainer window.");
+        ImGui.Spacing();
         if (ImGui.Button("GitHub repository")) Util.OpenLink(ProjectInfo.GitHubUrl);
         ImGui.SameLine();
         if (ImGui.Button("☕ Ko-fi")) Util.OpenLink(ProjectInfo.KoFiUrl);

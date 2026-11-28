@@ -1,5 +1,12 @@
 # AlxBag Changelog
 
+## 1.0.0 - 2026-11-28
+
+- First stable release of AlxBag.
+- Added independent profiles, Retainer inventory views, multiple layouts and native inventory interactions.
+- Included the AlxBag icon in the distributable plugin package.
+- Refined Retainer window detection and documented native window behavior.
+
 ## 0.1.12.1 - 2026-11-28
 
 - Added the AlxBag icon to the Dalamud plugin browser and About page.
