@@ -99,6 +99,11 @@ try {
     $targetAssembly = Join-Path $packageDirectory 'AlxBag.dll'
     Copy-Item -LiteralPath $mainAssembly -Destination $targetAssembly -Force
     $packageFiles += $targetAssembly
+    $iconSource = Join-Path $repositoryRoot 'assets\alxbag-icon.png'
+    if (Test-Path -LiteralPath $iconSource -PathType Leaf) {
+        Copy-Item -LiteralPath $iconSource -Destination (Join-Path $packageDirectory 'alxbag-icon.png') -Force
+        Copy-Item -LiteralPath $iconSource -Destination (Join-Path $buildDirectory 'alxbag-icon.png') -Force
+    }
     Compress-Archive -LiteralPath $packageFiles -DestinationPath $archivePath -Force
     Write-Host "Plugin: $(Join-Path $packageDirectory 'AlxBag.dll')"
     Write-Host "Paket:  $archivePath"

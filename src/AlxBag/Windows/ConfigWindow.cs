@@ -2,17 +2,23 @@ using System.Numerics;
 using AlxBag.Core;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
+using Dalamud.Interface.Textures;
+using Dalamud.Plugin.Services;
+using Dalamud.Utility;
 
 namespace AlxBag.Windows;
 
 internal sealed class ConfigWindow : NativeAwareWindow
 {
     private readonly Plugin plugin;
+    private readonly ITextureProvider textures;
+    private string profileName = string.Empty;
     private BagPreferences Settings => plugin.Configuration.Settings;
 
     public ConfigWindow(Plugin plugin) : base("AlxBag · Settings###AlxBagConfig", plugin)
     {
         this.plugin = plugin;
+        this.textures = Plugin.Textures;
         Size = new(660, 540);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new() { MinimumSize = new(500, 360), MaximumSize = new(float.MaxValue) };
@@ -22,10 +28,19 @@ internal sealed class ConfigWindow : NativeAwareWindow
     {
         ApplyNativeInputInheritance();
         if (!ImGui.BeginChild("settings-content", Vector2.Zero, false)) { ImGui.EndChild(); return; }
+        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionAvail().X - 92));
+        if (ImGui.SmallButton("☕ Ko-fi")) Util.OpenLink("https://ko-fi.com/kichiro42");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Support AlxBag on Ko-fi");
+        ImGui.Separator();
         if (!ImGui.BeginTabBar("settings")) { ImGui.EndChild(); return; }
         if (ImGui.BeginTabItem("Appearance"))
         {
             DrawAppearance();
+            ImGui.EndTabItem();
+        }
+        if (ImGui.BeginTabItem("Profiles"))
+        {
+            DrawProfiles();
             ImGui.EndTabItem();
         }
         if (ImGui.BeginTabItem("Categories & Rules"))
@@ -43,8 +58,44 @@ internal sealed class ConfigWindow : NativeAwareWindow
             DrawSearchHelp();
             ImGui.EndTabItem();
         }
+        if (ImGui.BeginTabItem("About"))
+        {
+            DrawAbout();
+            ImGui.EndTabItem();
+        }
         ImGui.EndTabBar();
         ImGui.EndChild();
+    }
+
+    private void DrawAbout()
+    {
+        ImGui.Spacing();
+        var iconPath = Path.Combine(Plugin.PluginInterface.AssemblyLocation.DirectoryName ?? string.Empty, "alxbag-icon.png");
+        var icon = textures.GetFromFile(iconPath);
+        if (icon.TryGetWrap(out var wrap, out _))
+        {
+            const float iconSize = 160f;
+            ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), (ImGui.GetContentRegionAvail().X - iconSize) / 2f));
+            ImGui.Image(wrap.Handle, new Vector2(iconSize, iconSize));
+        }
+        ImGui.TextColored(new Vector4(0.47f, 0.83f, 0.73f, 1), ProjectInfo.Name);
+        ImGui.TextWrapped("A categorized inventory and Retainer view for Final Fantasy XIV Dalamud.");
+        ImGui.Spacing();
+        ImGui.Text($"Version: {ProjectInfo.Version}");
+        ImGui.Text($"Developed by: {ProjectInfo.Author}");
+        ImGui.Text($"Published by: {ProjectInfo.Publisher}");
+        ImGui.Spacing();
+        if (ImGui.Button("GitHub repository")) Util.OpenLink(ProjectInfo.GitHubUrl);
+        ImGui.SameLine();
+        if (ImGui.Button("☕ Ko-fi")) Util.OpenLink(ProjectInfo.KoFiUrl);
+        ImGui.Separator();
+        ImGui.TextColored(new Vector4(0.47f, 0.83f, 0.73f, 1), "Changelog");
+        foreach (var release in ProjectInfo.Changelog)
+        {
+            ImGui.Spacing();
+            ImGui.Text($"{release.Version} · {release.Date}");
+            foreach (var change in release.Changes) ImGui.BulletText(change);
+        }
     }
 
     private void DrawAppearance()
@@ -103,6 +154,57 @@ internal sealed class ConfigWindow : NativeAwareWindow
             if (ImGui.Button("Cancel")) ImGui.CloseCurrentPopup();
             ImGui.EndPopup();
         }
+    }
+
+    private void DrawProfiles()
+    {
+        ImGui.TextColored(new Vector4(0.47f, 0.83f, 0.73f, 1), "Profiles");
+        var names = plugin.Configuration.Profiles.Keys.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        var active = Array.IndexOf(names, plugin.Configuration.ActiveProfile);
+        if (active < 0) active = 0;
+        ImGui.SetNextItemWidth(260);
+        if (ImGui.Combo("Active profile", ref active, string.Join("\0", names) + "\0"))
+        {
+            plugin.Configuration.SwitchProfile(names[active]);
+            plugin.Save();
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Duplicate"))
+        {
+            profileName = $"{plugin.Configuration.ActiveProfile} Copy";
+            ImGui.OpenPopup("create-profile");
+        }
+        ImGui.SameLine();
+        ImGui.BeginDisabled(plugin.Configuration.ActiveProfile == "Default");
+        if (ImGui.Button("Rename")) { profileName = plugin.Configuration.ActiveProfile; ImGui.OpenPopup("rename-profile"); }
+        ImGui.SameLine();
+        if (ImGui.Button("Delete")) ImGui.OpenPopup("delete-profile");
+        ImGui.EndDisabled();
+
+        if (ImGui.BeginPopup("create-profile"))
+        {
+            ImGui.TextUnformatted("Create profile from current settings");
+            ImGui.InputText("Profile name", ref profileName, 80);
+            if (ImGui.Button("Create") && !string.IsNullOrWhiteSpace(profileName) && !plugin.Configuration.Profiles.ContainsKey(profileName)) { plugin.Configuration.AddProfile(profileName.Trim(), true); plugin.Configuration.SwitchProfile(profileName.Trim()); plugin.Save(); ImGui.CloseCurrentPopup(); }
+            ImGui.SameLine(); if (ImGui.Button("Cancel")) ImGui.CloseCurrentPopup();
+            ImGui.EndPopup();
+        }
+        if (ImGui.BeginPopup("rename-profile"))
+        {
+            ImGui.TextUnformatted("Rename active profile");
+            ImGui.InputText("New name", ref profileName, 80);
+            if (ImGui.Button("Rename") && !string.IsNullOrWhiteSpace(profileName) && !plugin.Configuration.Profiles.ContainsKey(profileName.Trim())) { var old = plugin.Configuration.ActiveProfile; plugin.Configuration.RenameProfile(old, profileName.Trim()); plugin.Save(); ImGui.CloseCurrentPopup(); }
+            ImGui.SameLine(); if (ImGui.Button("Cancel")) ImGui.CloseCurrentPopup();
+            ImGui.EndPopup();
+        }
+        if (ImGui.BeginPopup("delete-profile"))
+        {
+            ImGui.TextWrapped($"Delete profile '{plugin.Configuration.ActiveProfile}'?");
+            if (ImGui.Button("Delete")) { var old = plugin.Configuration.ActiveProfile; plugin.Configuration.SwitchProfile("Default"); plugin.Configuration.RemoveProfile(old); plugin.Save(); ImGui.CloseCurrentPopup(); }
+            ImGui.SameLine(); if (ImGui.Button("Cancel")) ImGui.CloseCurrentPopup();
+            ImGui.EndPopup();
+        }
+        ImGui.TextDisabled("Each profile has independent layout, categories, rules, favorites, pinned items and Retainer settings.");
     }
 
     private void DrawRules()

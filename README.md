@@ -1,5 +1,7 @@
 # AlxBag
 
+[Support AlxBag on Ko-fi](https://ko-fi.com/kichiro42)
+
 A categorized inventory view for **XIVLauncher / Dalamud**. This version targets Windows x64, **Dalamud API 15**, and .NET 10.
 
 AlxBag displays items in one categorized bag. Custom categories, search rules, and favorites control the presentation. Categorization changes the AlxBag view only; it never moves items between actual in-game slots.
@@ -43,6 +45,22 @@ The script runs the core tests, builds the plugin, and creates:
 Dalamud-provided libraries are not bundled. The GitHub workflow builds the same package and stores it as a workflow artifact; it does not publish a release.
 
 ## Install in XIVLauncher / Dalamud
+
+### Install through the AlxBag custom repository
+
+AlxBag can be installed through Dalamud's custom plugin repository system:
+
+1. Open `/xlsettings` in game.
+2. Open the **Experimental** tab.
+3. Add this repository URL under **Custom Plugin Repositories**:
+
+   `https://raw.githubusercontent.com/Kichiro42/AlxBag/main/pluginmaster.json`
+
+4. Save the settings and install **AlxBag** from the plugin installer.
+
+The repository must be publicly accessible for Dalamud to download the manifest and release package.
+
+### Local development install
 
 1. Start FFXIV through XIVLauncher with Dalamud enabled.
 2. Open `/xlsettings` and add the full path to `artifacts\AlxBag\AlxBag.dll` under **Experimental → Dev Plugin Locations**.

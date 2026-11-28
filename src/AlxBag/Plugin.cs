@@ -51,6 +51,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new();
         Configuration.Normalize();
+        PluginInterface.SavePluginConfig(Configuration);
         inventory = new(GameInventory, Data, Client, Player, GameGui, Framework, Log);
         actions = new(GameInventory, GameGui, Client, Framework, Log);
         nativeDrag = new(GameInventory, GameGui, Client, Framework, Log);
@@ -78,6 +79,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         PluginInterface.SavePluginConfig(Configuration);
         main.Invalidate();
+        retainer.RefreshView();
     }
 
     private void DrawUi()
