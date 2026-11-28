@@ -169,3 +169,5 @@ AlxBag is an unofficial, fan-made plugin for **FINAL FANTASY XIV**. It is not af
 AlxBag is distributed through a third-party Dalamud custom repository. Support is provided by the AlxBag project; the Dalamud team does not provide support or security review for this plugin.
 
 FINAL FANTASY XIV and related names are trademarks of Square Enix Holdings Co., Ltd. Screenshots may contain FINAL FANTASY XIV game assets owned by Square Enix.
+
+This project was developed with substantial assistance from AI tools. The code is reviewed, maintained, and tested by the project maintainer.
