@@ -23,37 +23,34 @@ AlxBag supports multiple layouts for both the normal inventory and Retainer wind
 
 ### Normal inventory
 
-**Grid mini**
-
-![AlxBag inventory Grid mini](assets/inventory-grid-mini.png)
-
-**List**
-
-![AlxBag inventory List](assets/inventory-list.png)
+<table>
+  <tr>
+    <td align="center"><strong>Grid mini</strong><br><img src="assets/inventory-grid-mini.png" alt="AlxBag inventory Grid mini" width="85%"></td>
+    <td align="center"><strong>List</strong><br><img src="assets/inventory-list.png" alt="AlxBag inventory List" width="85%"></td>
+  </tr>
+</table>
 
 ### Compact view
 
-**Grid mini**
-
-![AlxBag compact Grid mini](assets/compact-grid-mini.png)
-
-**Grid**
-
-![AlxBag compact List](assets/compact-list.png)
+<table>
+  <tr>
+    <td align="center"><strong>Grid mini</strong><br><img src="assets/compact-grid-mini.png" alt="AlxBag compact Grid mini" width="85%"></td>
+    <td align="center"><strong>Grid</strong><br><img src="assets/compact-list.png" alt="AlxBag compact List" width="85%"></td>
+  </tr>
+</table>
 
 ### Retainer window
 
-**Grid mini**
-
-![AlxBag Retainer Grid mini](assets/retainer-grid-mini.png)
-
-**List mini**
-
-![AlxBag Retainer List mini](assets/retainer-list-mini.png)
-
-**List**
-
-![AlxBag Retainer List](assets/retainer-list.png)
+<table>
+  <tr>
+    <td align="center"><strong>Grid mini</strong><br><img src="assets/retainer-grid-mini.png" alt="AlxBag Retainer Grid mini" width="85%"></td>
+    <td align="center"><strong>List mini</strong><br><img src="assets/retainer-list-mini.png" alt="AlxBag Retainer List mini" width="85%"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Grid</strong><br><img src="assets/retainer-list.png" alt="AlxBag Retainer List" width="85%"></td>
+    <td></td>
+  </tr>
+</table>
 
 ## Build locally
 
