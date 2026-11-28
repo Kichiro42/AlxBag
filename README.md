@@ -170,4 +170,4 @@ AlxBag is distributed through a third-party Dalamud custom repository. Support i
 
 FINAL FANTASY XIV and related names are trademarks of Square Enix Holdings Co., Ltd. Screenshots may contain FINAL FANTASY XIV game assets owned by Square Enix.
 
-This project was developed with substantial assistance from AI tools. The code is reviewed, maintained, and tested by the project maintainer.
+This project was created with the assistance of AI tools.
