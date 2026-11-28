@@ -44,6 +44,22 @@ Dalamud-provided libraries are not bundled. The GitHub workflow builds the same 
 
 ## Install in XIVLauncher / Dalamud
 
+### Install through the AlxBag custom repository
+
+AlxBag can be installed through Dalamud's custom plugin repository system:
+
+1. Open `/xlsettings` in game.
+2. Open the **Experimental** tab.
+3. Add this repository URL under **Custom Plugin Repositories**:
+
+   `https://raw.githubusercontent.com/Kichiro42/AlxBag/main/pluginmaster.json`
+
+4. Save the settings and install **AlxBag** from the plugin installer.
+
+The repository must be publicly accessible for Dalamud to download the manifest and release package.
+
+### Local development install
+
 1. Start FFXIV through XIVLauncher with Dalamud enabled.
 2. Open `/xlsettings` and add the full path to `artifacts\AlxBag\AlxBag.dll` under **Experimental → Dev Plugin Locations**.
 3. Save the settings and enable AlxBag under `/xlplugins` in the development plugins list.

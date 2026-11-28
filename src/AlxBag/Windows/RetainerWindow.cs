@@ -16,6 +16,7 @@ internal sealed class RetainerWindow : NativeAwareWindow
     { this.plugin = plugin; this.inventory = inventory; this.actions = actions; this.textures = textures; IsClickthrough = false; InhibitAtkCollision = true; Flags = ImGuiWindowFlags.None; Size = new(850, 640); SizeCondition = ImGuiCond.FirstUseEver; inventory.Changed += Refresh; Refresh(); }
     private void Refresh()
     { IsOpen = inventory.IsRetainerOpen; var s = plugin.Configuration.Settings.SeparateRetainerCategories ? plugin.Configuration.Settings.RetainerCategories! : plugin.Configuration.Settings; var old = s.IncludedSources; s.IncludedSources = [InventorySource.Retainer]; groups = Organizer.Build(inventory.Entries.Where(e => e.Source == InventorySource.Retainer), s, search); s.IncludedSources = old; if (view is ViewMode.List or ViewMode.ListMini) groups = groups.OrderBy(g => g.CategoryName, StringComparer.CurrentCultureIgnoreCase).ToArray(); if (selectedCategory is not null && groups.All(g => g.CategoryId != selectedCategory)) selectedCategory = null; }
+    internal void RefreshView() => Refresh();
     public override void Draw()
     {
         ApplyNativeInputInheritance();
