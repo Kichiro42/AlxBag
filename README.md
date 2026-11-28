@@ -161,6 +161,8 @@ This is an early implementation. A successful build and passing core tests do no
 
 The plugin reads locally available inventory data. The four normal bags are supported; currency, crystal, and key-item containers are excluded. Saddlebag sources must have been loaded by the game. There is no persistent inventory database for retainers or logged-out characters.
 
+The original FFXIV inventory and Retainer bag windows remain open and visible. AlxBag can be positioned over them as an organized overlay. Retainer items can be inspected and managed through the right-click context menu, but direct drag-and-drop, left-click use, and double-click actions from the AlxBag Retainer window are intentionally not supported; use the original Retainer window for those actions.
+
 User preferences are stored through Dalamud's plugin configuration. Automatic categories use category IDs from game data; unknown categories fall back to **Other**.
 
 License: [MIT](LICENSE).

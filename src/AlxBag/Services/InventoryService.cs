@@ -211,13 +211,11 @@ public sealed class InventoryService : IDisposable
     }
 
     private bool IsRetainerUiOpen() =>
-        gui.GetAddonByName("Retainer").IsVisible ||
         gui.GetAddonByName("RetainerItemList").IsVisible ||
         gui.GetAddonByName("RetainerItemTransferList").IsVisible ||
         gui.GetAddonByName("InventoryRetainer").IsVisible ||
         gui.GetAddonByName("RetainerGrid0").IsVisible ||
-        gui.GetAddonByName("RetainerGrid1").IsVisible ||
-        gui.GetAddonByName("RetainerList").IsVisible;
+        gui.GetAddonByName("RetainerGrid1").IsVisible;
 
     private InventoryEntry GetMetadata(uint itemId)
     {
