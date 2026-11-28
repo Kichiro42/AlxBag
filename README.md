@@ -37,7 +37,7 @@ AlxBag supports multiple layouts for both the normal inventory and Retainer wind
 
 ![AlxBag compact Grid mini](assets/compact-grid-mini.png)
 
-**List**
+**Grid**
 
 ![AlxBag compact List](assets/compact-list.png)
 
