@@ -19,6 +19,44 @@ AlxBag displays items in one categorized bag. Custom categories, search rules, a
 - New-item markers, resettable from the UI or with `/alxbag clearnew`.
 - Optional automatic opening alongside the normal inventory window.
 
+## Preview
+
+AlxBag supports multiple layouts for both the normal inventory and Retainer windows.
+
+### Normal inventory
+
+**Grid mini**
+
+![AlxBag inventory Grid mini](assets/inventory-grid-mini.png)
+
+**List**
+
+![AlxBag inventory List](assets/inventory-list.png)
+
+### Compact view
+
+**Grid mini**
+
+![AlxBag compact Grid mini](assets/compact-grid-mini.png)
+
+**List**
+
+![AlxBag compact List](assets/compact-list.png)
+
+### Retainer window
+
+**Grid mini**
+
+![AlxBag Retainer Grid mini](assets/retainer-grid-mini.png)
+
+**List mini**
+
+![AlxBag Retainer List mini](assets/retainer-list-mini.png)
+
+**List**
+
+![AlxBag Retainer List](assets/retainer-list.png)
+
 ## Build locally
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and an up-to-date XIVLauncher/Dalamud installation. A .NET runtime alone is not sufficient to compile the project.
