@@ -161,3 +161,11 @@ The original FFXIV inventory and Retainer bag windows remain open and visible. A
 User preferences are stored through Dalamud's plugin configuration. Automatic categories use category IDs from game data; unknown categories fall back to **Other**.
 
 License: [MIT](LICENSE).
+
+## Disclaimer
+
+AlxBag is an unofficial, fan-made plugin for **FINAL FANTASY XIV**. It is not affiliated with, endorsed, sponsored, or approved by Square Enix, XIVLauncher, or Dalamud.
+
+AlxBag is distributed through a third-party Dalamud custom repository. Support is provided by the AlxBag project; the Dalamud team does not provide support or security review for this plugin.
+
+FINAL FANTASY XIV and related names are trademarks of Square Enix Holdings Co., Ltd. Screenshots may contain FINAL FANTASY XIV game assets owned by Square Enix.
