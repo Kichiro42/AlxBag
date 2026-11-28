@@ -5,12 +5,16 @@ internal static class ProjectInfo
     public const string Name = "AlxBag";
     public const string Author = "AlxBag contributors";
     public const string Publisher = "Kichiro42";
-    public const string Version = "0.1.12.0";
+    public const string Version = "0.1.12.1";
     public const string GitHubUrl = "https://github.com/Kichiro42/AlxBag";
     public const string KoFiUrl = "https://ko-fi.com/kichiro42";
 
     public static readonly (string Version, string Date, string[] Changes)[] Changelog =
     [
+        ("0.1.12.1", "2026-11-28", [
+            "Added the AlxBag icon to the Dalamud plugin browser and About page.",
+            "Added a visible Ko-fi support link to the project documentation.",
+        ]),
         ("0.1.12.0", "2026-11-28", [
             "Added Retainer inventory window and Retainer category support.",
             "Added Grid, Grid mini, List and List mini layouts.",

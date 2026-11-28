@@ -1,5 +1,10 @@
 # AlxBag Changelog
 
+## 0.1.12.1 - 2026-11-28
+
+- Added the AlxBag icon to the Dalamud plugin browser and About page.
+- Added a visible Ko-fi support link to the project documentation.
+
 ## 0.1.12.0 - 2026-11-28
 
 - Added Retainer inventory window and Retainer category support.
