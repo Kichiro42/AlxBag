@@ -67,8 +67,8 @@ public sealed class ItemActions : IDisposable
         Error = null;
         if (disposed || interaction.IsActive)
             return false;
-        if (entry.Source != InventorySource.Bags || entry.IsCollectable || entry.IsEquippable)
-            return Fail("Benutzen ist hier nur für normale Gegenstände in deinen Taschen verfügbar. Verwende sonst das Spiel-Kontextmenü.");
+        if ((entry.Source != InventorySource.Bags && entry.Source != InventorySource.Retainer) || entry.IsCollectable || entry.IsEquippable)
+            return Fail("Using this item is not available here. Use the game context menu instead.");
         BeginInteraction(expectingMenu: false);
         if (!framework.IsInFrameworkUpdateThread)
         {
@@ -90,11 +90,11 @@ public sealed class ItemActions : IDisposable
 
             var owner = GetOwner(entry.Source);
             if (!owner.IsVisible)
-                return Fail("Öffne zuerst das zugehörige Spielinventar (Tasche, Arsenal, Charakter oder Satteltasche).");
+            return Fail("Open the corresponding game inventory first (bag, armoury, character or saddlebag).");
 
             var agent = AgentInventoryContext.Instance();
             if (agent == null)
-                return Fail("Das Spiel-Kontextmenü ist gerade nicht verfügbar.");
+            return Fail("The game context menu is currently unavailable.");
 
             BeginInteraction(expectingMenu: true);
             agent->OpenForItemSlot((InventoryType)entry.Container, entry.Slot, 0, owner.Id);
@@ -104,7 +104,7 @@ public sealed class ItemActions : IDisposable
         catch (Exception ex)
         {
             log.Error(ex, "AlxBag could not open the native inventory context menu.");
-            return Fail("Das Spiel-Kontextmenü konnte nicht geöffnet werden. Details unter /xllog.");
+            return Fail("The game context menu could not be opened. See /xllog for details.");
         }
     }
 
@@ -118,7 +118,7 @@ public sealed class ItemActions : IDisposable
                 return false;
             var agent = AgentInventoryContext.Instance();
             if (agent == null)
-                return Fail("Die Spielaktion ist gerade nicht verfügbar.");
+            return Fail("The game action is currently unavailable.");
 
             // UseItem accepts the live quality-aware ID and an exact inventory/slot.
             // It applies the same restrictions as selecting Use in the game menu.
@@ -130,7 +130,7 @@ public sealed class ItemActions : IDisposable
         catch (Exception ex)
         {
             log.Error(ex, "AlxBag could not request item use.");
-            return Fail("Der Gegenstand konnte nicht benutzt werden. Details unter /xllog.");
+            return Fail("The item could not be used. See /xllog for details.");
         }
     }
 
@@ -139,7 +139,7 @@ public sealed class ItemActions : IDisposable
         liveItemId = 0;
         if (!client.IsLoggedIn || !InventoryContainers.BelongsTo(entry.Source, entry.Container) ||
             !InventoryContainers.IsLoaded(entry.Container))
-            return Fail("Diese Tasche ist gerade nicht geladen.");
+            return Fail("This bag is not currently loaded.");
 
         foreach (ref readonly var current in inventory.GetInventoryItems((GameInventoryType)entry.Container))
         {
@@ -153,7 +153,7 @@ public sealed class ItemActions : IDisposable
             }
             break;
         }
-        return Fail("Der Inventarplatz hat sich geändert. Bitte nach der Aktualisierung erneut anklicken.");
+        return Fail("The inventory slot changed. Click again after the inventory refreshes.");
     }
 
     private void BeginInteraction(bool expectingMenu) =>
@@ -167,7 +167,7 @@ public sealed class ItemActions : IDisposable
         var loggedIn = client.IsLoggedIn;
         var visible = loggedIn && InteractionAddons.Any(name => gui.GetAddonByName(name).IsVisible);
         if (interaction.Update(Environment.TickCount64, loggedIn, visible))
-            Error = "Das Spiel hat kein Kontextmenü geöffnet. Bitte das zugehörige Originalinventar geöffnet lassen und erneut versuchen.";
+            Error = "The game did not open a context menu. Keep the corresponding original inventory open and try again.";
     }
 
     public void Dispose()
@@ -185,6 +185,7 @@ public sealed class ItemActions : IDisposable
             InventorySource.Armory => ["ArmouryBoard"],
             InventorySource.Equipped => ["Character"],
             InventorySource.Saddlebag or InventorySource.PremiumSaddlebag => ["InventoryBuddy", "InventoryBuddy2"],
+            InventorySource.Retainer => ["Retainer", "RetainerItemList", "RetainerItemTransferList", "InventoryRetainer", "RetainerGrid0", "RetainerGrid1", "RetainerList"],
             _ => [],
         };
         foreach (var name in names)

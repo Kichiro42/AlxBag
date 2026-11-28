@@ -5,6 +5,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AlxBag.Windows;
 
@@ -25,6 +26,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
     private bool nativeDragAttempted;
     private bool lastInteractionWasDrag;
     private float adaptiveColumnWidth;
+    private float categorySidebarWidth = 166f;
     private static readonly Vector4 Accent = new(0.47f, 0.83f, 0.73f, 1);
     private static readonly Vector4 Muted = new(0.63f, 0.67f, 0.73f, 1);
     private BagPreferences Settings => plugin.Configuration.Settings;
@@ -55,9 +57,9 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         {
             ImGui.TextColored(Accent, "ALXBAG");
             ImGui.SameLine();
-            ImGui.TextDisabled("Deine Taschen. Dein System.");
+            ImGui.TextDisabled("Your bags. Your system.");
             ImGui.SameLine(Math.Max(ImGui.GetCursorPosX(), ImGui.GetWindowWidth() - 135));
-            if (ImGui.SmallButton("Einstellungen")) openConfig();
+            if (ImGui.SmallButton("Settings")) openConfig();
             ImGui.Spacing();
             DrawToolbar();
             DrawSources();
@@ -68,19 +70,19 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
 
         if (!inventory.IsLoggedIn)
         {
-            ImGui.TextWrapped("Melde dich mit einem Charakter an, um dein Inventar anzuzeigen.");
+            ImGui.TextWrapped("Log in with a character to display your inventory.");
             return;
         }
         if (!inventory.IsReady)
         {
-            ImGui.TextDisabled("Inventar wird eingelesen ...");
+            ImGui.TextDisabled("Loading inventory ...");
             if (inventory.Error is { } initialError) ImGui.TextWrapped(initialError);
             return;
         }
         if (Interlocked.Exchange(ref dirty, 0) != 0)
         {
             groups = Organizer.Build(inventory.Entries, Settings, search);
-            if (Settings.AlphabeticalCategories)
+            if (Settings.MinimalistMode || Settings.ViewMode == ViewMode.List || Settings.ViewMode == ViewMode.ListMini)
                 groups = groups.OrderBy(g => g.CategoryName, StringComparer.CurrentCultureIgnoreCase).ToArray();
             if (selectedCategory is not null && selectedCategory != FreeSlotsCategory && groups.All(g => g.CategoryId != selectedCategory) &&
                 Settings.CustomCategories.All(c => c.Id != selectedCategory))
@@ -88,23 +90,46 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         }
 
         var footerHeight = ImGui.GetTextLineHeightWithSpacing() * 3 + 12;
-        if (!Settings.MinimalistMode && ImGui.BeginChild("categories", new Vector2(166, -footerHeight), true)) DrawSidebar();
-        if (!Settings.MinimalistMode) { ImGui.EndChild(); ImGui.SameLine(); }
+        if (!Settings.MinimalistMode && ImGui.BeginChild("categories", new Vector2(categorySidebarWidth, -footerHeight), true)) DrawSidebar();
+        if (!Settings.MinimalistMode)
+        {
+            ImGui.EndChild();
+            ImGui.SameLine(0, 0);
+            ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0, 0, 0, 0));
+            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.35f, 0.75f, 0.85f, 0.35f));
+            ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.35f, 0.75f, 0.85f, 0.65f));
+            ImGui.Button("##category-splitter", new Vector2(6, -footerHeight));
+            if (ImGui.IsItemActive())
+            {
+                categorySidebarWidth = Math.Clamp(categorySidebarWidth + ImGui.GetIO().MouseDelta.X, 140f, 320f);
+                Invalidate();
+            }
+            ImGui.PopStyleColor(3);
+            ImGui.SameLine(0, 0);
+        }
         if (ImGui.BeginChild(Settings.MinimalistMode ? "minimal-items" : "items", new Vector2(0, -footerHeight), false))
         {
             var shown = 0;
             var visible = groups.Where(g => selectedCategory is null || selectedCategory == g.CategoryId).ToArray();
             shown = visible.Sum(g => g.Items.Count);
-            if (Settings.AdaptiveCategories && visible.Length > 0) DrawAdaptiveGroups(visible);
+            if (Settings.ViewMode == ViewMode.Grid || Settings.ViewMode == ViewMode.GridFreeSlots)
+            {
+                if (visible.Length > 0) DrawGridGroups(visible);
+            }
             else foreach (var group in visible) DrawGroup(group);
             if (shown == 0 && selectedCategory != FreeSlotsCategory)
             {
                 ImGui.Spacing();
-                ImGui.TextColored(Muted, "Keine passenden Gegenstände.");
-                ImGui.TextWrapped("Prüfe die Suche und die ausgewählten Taschen. Satteltaschen werden verfügbar, sobald das Spiel sie geladen hat.");
-                if (ImGui.Button("Suche zurücksetzen")) SetSearch(string.Empty);
+                ImGui.TextColored(Muted, "No matching items.");
+                ImGui.TextWrapped("Check your search and selected sources. Saddlebags become available once the game has loaded them.");
+                if (ImGui.Button("Clear search")) SetSearch(string.Empty);
             }
-            DrawEmptySlots();
+            if (Settings.ViewMode == ViewMode.GridFreeSlots)
+            {
+                ImGui.Separator();
+                DrawEmptySlots();
+            }
+            else DrawEmptySlots();
         }
         ImGui.EndChild();
 
@@ -112,11 +137,11 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         var visibleGroups = groups.Where(g => selectedCategory is null || selectedCategory == g.CategoryId).ToArray();
         var stackCount = visibleGroups.Sum(g => g.Items.Count);
         var slotCount = visibleGroups.Sum(g => g.Items.Sum(i => i.Slots.Count));
-        if (selectedCategory == FreeSlotsCategory) ImGui.TextDisabled($"{CountFreeSlots()} freie Plätze in den ausgewählten, geladenen Quellen");
-        else ImGui.TextDisabled($"{stackCount} Einträge · {slotCount} belegte Plätze in der Auswahl");
+        if (selectedCategory == FreeSlotsCategory) ImGui.TextDisabled($"{CountFreeSlots()} free slots in selected, loaded sources");
+        else ImGui.TextDisabled($"{stackCount} stacks · {slotCount} occupied slots in selection");
         var error = inventory.Error ?? (lastInteractionWasDrag ? nativeDrag.Error : actions.Error);
         if (error is not null) ImGui.TextWrapped(error);
-        else ImGui.TextWrapped("Rechtsklick: Spielmenü · Doppelklick: Benutzen · Ziehen: Hotbar · Strg+Rechtsklick / Strg+Ziehen: Ordnen");
+        else ImGui.TextWrapped("Right-click: game menu · Double-click: use · Drag: hotbar · Ctrl+right-click / Ctrl+drag: organize");
     }
 
     // Masonry layout: each category starts below the currently shortest column,
@@ -150,16 +175,34 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         adaptiveColumnWidth = 0;
     }
 
+    // Grid columns share the parent item scroll region. Unlike the old adaptive
+    // layout, no child window is created for an individual column.
+    private void DrawGridGroups(IReadOnlyList<BagGroup> visible)
+    {
+        var columns = Math.Clamp((int)(ImGui.GetContentRegionAvail().X / 280f), 1, 4);
+        if (Settings.AdaptiveCategories)
+            visible = visible.OrderByDescending(g => g.Items.Count).ThenBy(g => g.CategoryName, StringComparer.CurrentCulture).ToArray();
+        if (!ImGui.BeginTable("category-grid", columns, ImGuiTableFlags.SizingStretchSame))
+        {
+            foreach (var group in visible) DrawGroup(group);
+            return;
+        }
+        for (var index = 0; index < visible.Count; index++)
+        {
+            ImGui.TableNextColumn();
+            DrawGroup(visible[index]);
+        }
+        ImGui.EndTable();
+    }
+
     private void DrawMinimalToolbar()
     {
-        ImGui.SetNextItemWidth(Math.Max(180, ImGui.GetContentRegionAvail().X - 150));
-        if (ImGui.InputTextWithHint("##minimal-search", "Suchen ...", ref search, 512)) Invalidate();
+        ImGui.SetNextItemWidth(Math.Max(140, ImGui.GetContentRegionAvail().X - 470));
+        if (ImGui.InputTextWithHint("##minimal-search", "Search ...", ref search, 512)) Invalidate();
         ImGui.SameLine();
         if (ImGui.SmallButton("...") ) ImGui.OpenPopup("minimal-options");
         if (ImGui.BeginPopup("minimal-options"))
         {
-            var mode = Settings.MinimalistMode;
-            if (ImGui.MenuItem("Minimalistische Ansicht", "", ref mode)) { Settings.MinimalistMode = mode; plugin.Save(); }
             ImGui.Separator();
             foreach (var source in Enum.GetValues<InventorySource>())
             {
@@ -167,31 +210,98 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
                 if (ImGui.MenuItem(SourceName(source), "", enabled)) { if (enabled) Settings.IncludedSources.Remove(source); else Settings.IncludedSources.Add(source); plugin.Save(); inventory.RequestRefresh(); }
             }
             ImGui.Separator();
-            if (ImGui.MenuItem("Einstellungen")) openConfig();
-            if (ImGui.MenuItem("Neue Markierungen löschen")) inventory.ClearNew();
+            if (ImGui.MenuItem("Settings")) openConfig();
+            if (ImGui.MenuItem("Clear new markers")) inventory.ClearNew();
             ImGui.EndPopup();
         }
         ImGui.SameLine();
-        ImGui.TextDisabled($"{groups.Sum(g => g.Items.Count)} Stapel · {CountFreeSlots()} freie Plätze");
+        ImGui.TextColored(new Vector4(1f, 0.82f, 0.25f, 1f), $"Gil: {CurrentGil():N0}");
+        ImGui.SameLine();
+        if (inventory.Capacity.TryGetValue(InventorySource.Bags, out var bagCapacity))
+        {
+            var free = Math.Max(0, bagCapacity.Capacity - bagCapacity.Used);
+            ImGui.TextColored(Accent, $"Bags: {free} free · {bagCapacity.Used}/{bagCapacity.Capacity} used");
+        }
+        else ImGui.TextDisabled("Bags: not loaded");
+        ImGui.SameLine();
+        if (ImGui.Button(Settings.Descending ? "Desc##compact-sortdir" : "Asc##compact-sortdir"))
+        {
+            Settings.Descending = !Settings.Descending;
+            plugin.Save();
+            Invalidate();
+        }
+        ImGui.SameLine();
+        var compactViewLabel = Settings.ViewMode switch { ViewMode.Grid => "Grid mini", ViewMode.List => "List", ViewMode.ListMini => "List mini", _ => "Grid" };
+        if (ImGui.Button($"{compactViewLabel}##compact-viewmode")) ImGui.OpenPopup("compact-viewmode-menu");
+        if (ImGui.BeginPopup("compact-viewmode-menu"))
+        {
+            var viewModes = new[]
+            {
+                (Mode: ViewMode.GridFreeSlots, Label: "Grid"),
+                (Mode: ViewMode.Grid, Label: "Grid mini"),
+                (Mode: ViewMode.List, Label: "List"),
+                (Mode: ViewMode.ListMini, Label: "List mini"),
+            };
+            foreach (var (mode, label) in viewModes)
+            {
+                if (ImGui.MenuItem(label, "", Settings.ViewMode == mode))
+                {
+                    Settings.ViewMode = mode;
+                    plugin.Save();
+                    Invalidate();
+                }
+            }
+            ImGui.EndPopup();
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Normal##leave-compact"))
+        {
+            Settings.MinimalistMode = false;
+            plugin.Save();
+            Invalidate();
+        }
     }
 
     private void DrawToolbar()
     {
-        ImGui.SetNextItemWidth(Math.Max(160, ImGui.GetContentRegionAvail().X - 340));
+        ImGui.SetNextItemWidth(Math.Max(140, ImGui.GetContentRegionAvail().X - 500));
         if (ImGui.InputTextWithHint("##search", "Suchen ... z. B. hq ilvl:>=600", ref search, 512)) Invalidate();
         ImGui.SameLine();
         var sort = (int)Settings.SortMode;
         ImGui.SetNextItemWidth(115);
-        if (ImGui.Combo("##sort", ref sort, "Name\0Menge\0Itemlevel\0"))
+        if (ImGui.Combo("##sort", ref sort, "Name\0Quantity\0Item level\0Rarity\0Quality\0Source\0Newest\0"))
         { Settings.SortMode = (SortMode)sort; plugin.Save(); }
         ImGui.SameLine();
-        if (ImGui.Button(Settings.Descending ? "Ab##sortdir" : "Auf##sortdir"))
+        if (ImGui.Button(Settings.Descending ? "Desc##sortdir" : "Asc##sortdir"))
         { Settings.Descending = !Settings.Descending; plugin.Save(); }
         ImGui.SameLine();
-        if (ImGui.Button(Settings.ViewMode == ViewMode.Grid ? "Liste" : "Raster"))
-        { Settings.ViewMode = Settings.ViewMode == ViewMode.Grid ? ViewMode.List : ViewMode.Grid; plugin.Save(); }
+        var viewLabel = Settings.ViewMode switch { ViewMode.Grid => "Grid mini", ViewMode.List => "List", ViewMode.ListMini => "List mini", _ => "Grid" };
+        if (ImGui.Button($"{viewLabel}##viewmode")) ImGui.OpenPopup("viewmode-menu");
+        if (ImGui.BeginPopup("viewmode-menu"))
+        {
+            var viewModes = new[]
+            {
+                (Mode: ViewMode.GridFreeSlots, Label: "Grid"),
+                (Mode: ViewMode.Grid, Label: "Grid mini"),
+                (Mode: ViewMode.List, Label: "List"),
+                (Mode: ViewMode.ListMini, Label: "List mini"),
+            };
+            foreach (var (mode, label) in viewModes)
+            {
+                var selected = Settings.ViewMode == mode;
+                if (ImGui.MenuItem(label, "", selected)) { Settings.ViewMode = mode; plugin.Save(); Invalidate(); }
+            }
+            ImGui.EndPopup();
+        }
         ImGui.SameLine();
-        if (ImGui.Button("NEU löschen")) inventory.ClearNew();
+        if (ImGui.Button("Compact##enter-compact"))
+        {
+            Settings.MinimalistMode = true;
+            plugin.Save();
+            Invalidate();
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Clear NEW")) inventory.ClearNew();
     }
 
     private void DrawSources()
@@ -213,8 +323,8 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
             {
                 ImGui.BeginTooltip();
                 if (inventory.Capacity.TryGetValue(source, out var capacity))
-                    ImGui.Text($"{Math.Max(0, capacity.Capacity - capacity.Used)} frei · {capacity.Used} / {capacity.Capacity} Plätze belegt");
-                else ImGui.TextUnformatted("Noch nicht geladen oder nicht verfügbar. Zugehöriges Spielinventar öffnen.");
+                    ImGui.Text($"{Math.Max(0, capacity.Capacity - capacity.Used)} free · {capacity.Used} / {capacity.Capacity} slots used");
+                else ImGui.TextUnformatted("Not loaded or unavailable. Open the corresponding game inventory.");
                 ImGui.EndTooltip();
             }
         }
@@ -225,6 +335,9 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         if (!inventory.IsLoggedIn || !inventory.IsReady) return;
         var availableWidth = ImGui.GetContentRegionAvail().X;
         var rowWidth = 0f;
+        var gilLabel = $"Gil: {CurrentGil():N0}";
+        ImGui.TextColored(new Vector4(1f, 0.82f, 0.25f, 1f), gilLabel);
+        rowWidth = ImGui.CalcTextSize(gilLabel).X;
         foreach (var source in Enum.GetValues<InventorySource>())
         {
             // Normal bag capacity stays visible even when another source/filter
@@ -235,11 +348,11 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
             if (inventory.Capacity.TryGetValue(source, out var capacity))
             {
                 var free = Math.Max(0, capacity.Capacity - capacity.Used);
-                label = $"{SourceName(source)}: {free} frei · {capacity.Used}/{capacity.Capacity} belegt";
+                label = $"{SourceName(source)}: {free} free · {capacity.Used}/{capacity.Capacity} used";
                 color = free == 0 ? new(1f, 0.40f, 0.35f, 1) :
                     free <= 10 ? new(1f, 0.78f, 0.35f, 1) : Accent;
             }
-            else label = $"{SourceName(source)}: nicht geladen";
+            else label = $"{SourceName(source)}: not loaded";
             var width = ImGui.CalcTextSize(label).X;
             if (rowWidth > 0 && rowWidth + 14 + width <= availableWidth)
             {
@@ -252,35 +365,39 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
             if (ImGui.IsItemHovered())
             {
                 ImGui.BeginTooltip();
-                ImGui.TextUnformatted("Tatsächliche Inventarplätze, unabhängig von Suche, Kategorien und zusammengefassten Stapeln.");
+                ImGui.TextUnformatted("Actual inventory slots, independent of search, categories and merged stacks.");
                 ImGui.EndTooltip();
             }
         }
     }
 
+    private static unsafe uint CurrentGil()
+    {
+        var manager = InventoryManager.Instance();
+        return manager == null ? 0u : manager->GetGil();
+    }
+
     private void DrawSidebar()
     {
-        ImGui.TextColored(Muted, "KATEGORIEN");
-        if (ImGui.Selectable($"Alle ({groups.Sum(g => g.Items.Count)})", selectedCategory is null)) selectedCategory = null;
-        foreach (var group in groups)
+        ImGui.TextColored(Muted, "CATEGORIES");
+        if (ImGui.Selectable($"All ({groups.Sum(g => g.Items.Count)})", selectedCategory is null)) selectedCategory = null;
+        var sidebarGroups = groups
+            .Select(group => (Id: group.CategoryId, Name: group.CategoryName, Count: group.Items.Count))
+            .ToList();
+        sidebarGroups = sidebarGroups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        foreach (var group in sidebarGroups)
         {
-            if (ImGui.Selectable($"{group.CategoryName} ({group.Items.Count})##{group.CategoryId}", selectedCategory == group.CategoryId))
-                selectedCategory = group.CategoryId;
-            AcceptCategoryDrop(group.CategoryId);
-        }
-        foreach (var custom in Settings.CustomCategories.Where(c => groups.All(g => g.CategoryId != c.Id)))
-        {
-            if (ImGui.Selectable($"{custom.Name} (0)##{custom.Id}", selectedCategory == custom.Id))
-                selectedCategory = custom.Id;
-            AcceptCategoryDrop(custom.Id);
+            if (ImGui.Selectable($"{group.Name} ({group.Count})##{group.Id}", selectedCategory == group.Id))
+                selectedCategory = group.Id;
+            if (!IsVirtualCategory(group.Id)) AcceptCategoryDrop(group.Id);
         }
         ImGui.Separator();
-        if (ImGui.Selectable($"Freie Plätze ({CountFreeSlots()})", selectedCategory == FreeSlotsCategory))
+        if (ImGui.Selectable($"Free slots ({CountFreeSlots()})", selectedCategory == FreeSlotsCategory))
             selectedCategory = FreeSlotsCategory;
         ImGui.Spacing();
-        if (ImGui.SmallButton("+ Kategorie")) openConfig();
+        if (ImGui.SmallButton("+ Category")) openConfig();
         ImGui.Spacing();
-        ImGui.TextWrapped("Eigene Regeln und die Reihenfolge der Kategorien findest du in den Einstellungen.");
+        ImGui.TextWrapped("Custom rules and category order are available in Settings.");
     }
 
     private int CountFreeSlots() => inventory.Capacity
@@ -296,7 +413,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
             var id = $"{FreeSlotsCategory}:{source}";
             var collapsed = Settings.CollapsedCategories.Contains(id);
             ImGui.SetNextItemOpen(!collapsed, ImGuiCond.Always);
-            var open = ImGui.CollapsingHeader($"Freie Plätze · {SourceName(source)} · {free}##{id}");
+            var open = ImGui.CollapsingHeader($"Free slots · {SourceName(source)} · {free}##{id}");
             if (open == collapsed)
             {
                 if (open) Settings.CollapsedCategories.Remove(id);
@@ -306,7 +423,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
             if (!open) continue;
             if (free == 0)
             {
-                ImGui.TextDisabled("Keine freien Plätze");
+        ImGui.TextDisabled("No free slots");
                 continue;
             }
             ImGui.Spacing();
@@ -327,20 +444,20 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
                 if (hovered)
                 {
                     ImGui.BeginTooltip();
-                    ImGui.TextUnformatted($"Freier Inventarplatz · {SourceName(source)}");
+            ImGui.TextUnformatted($"Free inventory slot · {SourceName(source)}");
                     ImGui.EndTooltip();
                 }
             }
             ImGui.Spacing();
         }
         if (selectedCategory == FreeSlotsCategory && inventory.Capacity.All(p => !Settings.IncludedSources.Contains(p.Key)))
-            ImGui.TextDisabled("Keine geladene Inventarquelle ausgewählt.");
+            ImGui.TextDisabled("No loaded inventory source selected.");
     }
 
     private void DrawGroup(BagGroup group)
     {
         var wasCollapsed = Settings.CollapsedCategories.Contains(group.CategoryId);
-        if (Settings.MinimalistMode)
+        if (Settings.ViewMode == ViewMode.ListMini)
         {
             ImGui.PushStyleColor(ImGuiCol.Header, new Vector4(0.12f, 0.18f, 0.22f, 1));
             if (adaptiveColumnWidth > 0) ImGui.SetNextItemWidth(adaptiveColumnWidth);
@@ -380,9 +497,13 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
                 DrawItem(group.Items[i], group.CategoryId, i, false);
             }
         }
-        else
+        else if (Settings.ViewMode == ViewMode.GridFreeSlots || Settings.ViewMode == ViewMode.List)
         {
             for (var i = 0; i < group.Items.Count; i++) DrawItem(group.Items[i], group.CategoryId, i, true);
+        }
+        else
+        {
+            for (var i = 0; i < group.Items.Count; i++) DrawItem(group.Items[i], group.CategoryId, i, false);
         }
         ImGui.Spacing();
     }
@@ -406,12 +527,11 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
     {
         var entry = item.Entry;
         ImGui.PushID($"{groupId}:{index}:{entry.Container}:{entry.Slot}");
-        var size = list ? 36f : Settings.IconSize;
+        var size = (float)Settings.IconSize;
         var start = ImGui.GetCursorScreenPos();
         var bounds = new Vector2(list ? ImGui.GetContentRegionAvail().X : size, size);
         ImGui.InvisibleButton("item", bounds);
         var hovered = ImGui.IsItemHovered();
-        if (hovered && !plugin.IsNativeInteractionActive) ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         if (ImGui.IsItemActivated())
         {
             categoryDragGesture = ImGui.GetIO().KeyCtrl;
@@ -427,6 +547,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         var border = item.IsNew && Settings.HighlightNew ? Accent : RarityColor(entry.Rarity);
         draw.AddRect(start, start + new Vector2(size), ImGui.GetColorU32(border), 4, ImDrawFlags.None, 1.5f);
         if (favorite) DrawShadowText(start + new Vector2(3, 1), "*", new(1, 0.83f, 0.35f, 1));
+        if (Settings.PinnedItems.Contains(entry.ItemId)) DrawShadowText(start + new Vector2(3, size - 17), "P", new(0.45f, 0.85f, 1f, 1));
         if (!list && item.Quantity > 1)
         {
             var quantity = item.Quantity.ToString("N0");
@@ -436,7 +557,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
             DrawShadowText(start + new Vector2(size - 23, 1), "+", Accent);
         if (list)
         {
-            draw.AddText(start + new Vector2(size + 10, 1), ImGui.GetColorU32(RarityColor(entry.Rarity)), entry.Name + (entry.IsHq ? " HQ" : "") + (entry.IsCollectable ? " [Sammlerstück]" : ""));
+            draw.AddText(start + new Vector2(size + 10, 1), ImGui.GetColorU32(RarityColor(entry.Rarity)), entry.Name + (entry.IsHq ? " HQ" : "") + (entry.IsCollectable ? " [Collectable]" : ""));
             draw.AddText(start + new Vector2(size + 10, 18), ImGui.GetColorU32(Muted), $"{item.Quantity:N0} × · {entry.UiCategory} · iLvl {entry.ItemLevel}");
         }
         if (hovered && ImGui.IsMouseReleased(ImGuiMouseButton.Right))
@@ -462,7 +583,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         if (ImGui.BeginPopup("itemslots"))
         {
             ImGui.TextUnformatted(entry.Name);
-            ImGui.TextDisabled("Ursprünglichen Stapel auswählen:");
+        ImGui.TextDisabled("Select the original stack:");
             foreach (var slot in item.Slots)
             {
                 if (!ImGui.Selectable($"{SourceName(slot.Source)} · {slot.Container}/{slot.Slot + 1} ({slot.Quantity:N0} ×)")) continue;
@@ -488,15 +609,15 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         ImGui.BeginTooltip();
         ImGui.TextColored(RarityColor(item.Entry.Rarity), item.Entry.Name + (item.Entry.IsHq ? " HQ" : ""));
         ImGui.TextUnformatted(item.Entry.UiCategory);
-        ImGui.Text($"Menge: {item.Quantity:N0} · Itemlevel: {item.Entry.ItemLevel} · Stufe: {item.Entry.EquipLevel}");
-        if (item.Entry.IsCollectable) ImGui.TextUnformatted("Sammlerstück · einzelner Gegenstand");
-        if (item.IsNew) ImGui.TextColored(Accent, "Seit der letzten Markierung hinzugekommen");
+        ImGui.Text($"Quantity: {item.Quantity:N0} · Item level: {item.Entry.ItemLevel} · Level: {item.Entry.EquipLevel}");
+        if (item.Entry.IsCollectable) ImGui.TextUnformatted("Collectable · individual item");
+        if (item.IsNew) ImGui.TextColored(Accent, "Added since the last marker reset");
         ImGui.Separator();
         foreach (var slot in item.Slots.Take(12))
-            ImGui.Text($"{SourceName(slot.Source)} · Container {slot.Container}, Platz {slot.Slot + 1} · {slot.Quantity:N0} ×");
-        if (item.Slots.Count > 12) ImGui.TextDisabled($"... und {item.Slots.Count - 12} weitere Plätze");
-        ImGui.TextDisabled("Rechtsklick: Spielmenü · Doppelklick: Benutzen · Strg+Rechtsklick: Ordnen");
-        ImGui.TextDisabled("Hotbar: ziehen · Kategorie: Strg+ziehen · Spielinventar für Menü und Hotbar öffnen.");
+            ImGui.Text($"{SourceName(slot.Source)} · Container {slot.Container}, Slot {slot.Slot + 1} · {slot.Quantity:N0} ×");
+        if (item.Slots.Count > 12) ImGui.TextDisabled($"... and {item.Slots.Count - 12} more slots");
+        ImGui.TextDisabled("Right-click: game menu · Double-click: use · Ctrl+right-click: organize");
+        ImGui.TextDisabled("Hotbar: drag · Category: Ctrl+drag · Open the game inventory for menus and hotbar actions.");
         ImGui.EndTooltip();
     }
 
@@ -505,11 +626,12 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         var entry = item.Entry;
         ImGui.TextUnformatted(entry.Name);
         ImGui.Separator();
-        if (entry.Source == InventorySource.Bags && !entry.IsCollectable && !entry.IsEquippable && ImGui.MenuItem("Benutzen")) UseItem(entry);
-        if (ImGui.MenuItem(Settings.Favorites.Contains(entry.ItemId) ? "Favorit entfernen" : "Als Favorit markieren")) ToggleFavorite(entry.ItemId);
-        if (ImGui.BeginMenu("Kategorie zuweisen"))
+            if (entry.Source == InventorySource.Bags && !entry.IsCollectable && !entry.IsEquippable && ImGui.MenuItem("Use")) UseItem(entry);
+        if (ImGui.MenuItem(Settings.Favorites.Contains(entry.ItemId) ? "Remove favorite" : "Mark as favorite")) ToggleFavorite(entry.ItemId);
+        if (ImGui.MenuItem(Settings.PinnedItems.Contains(entry.ItemId) ? "Unpin item" : "Pin item")) TogglePinned(entry.ItemId);
+        if (ImGui.BeginMenu("Assign category"))
         {
-            if (ImGui.MenuItem("Automatisch", "", !Settings.CategoryOverrides.ContainsKey(entry.ItemId)))
+            if (ImGui.MenuItem("Automatic", "", !Settings.CategoryOverrides.ContainsKey(entry.ItemId)))
             { Settings.CategoryOverrides.Remove(entry.ItemId); plugin.Save(); }
             foreach (var category in BuiltInCategories.All.Concat(Settings.CustomCategories.Select(c => new CategoryDefinition(c.Id, c.Name))))
             {
@@ -520,25 +642,36 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         }
         if (item.Slots.Count == 1)
         {
-            if (ImGui.MenuItem("FFXIV-Kontextmenü öffnen"))
+            if (ImGui.MenuItem("Open FFXIV context menu"))
             { OpenContext(entry); ImGui.CloseCurrentPopup(); }
         }
-        else if (ImGui.BeginMenu("FFXIV-Kontextmenü für Platz"))
+        else if (ImGui.BeginMenu("FFXIV context menu for slot"))
         {
             foreach (var slot in item.Slots)
                 if (ImGui.MenuItem($"{SourceName(slot.Source)} · {slot.Container}/{slot.Slot + 1} ({slot.Quantity:N0} ×)"))
                 { OpenContext(slot); ImGui.CloseCurrentPopup(); }
             ImGui.EndMenu();
         }
-        if (ImGui.MenuItem("Namen kopieren")) ImGui.SetClipboardText(entry.Name);
-        if (ImGui.MenuItem("Item-ID kopieren")) ImGui.SetClipboardText(entry.ItemId.ToString());
+        if (ImGui.MenuItem("Copy name")) ImGui.SetClipboardText(entry.Name);
+        if (ImGui.MenuItem("Copy item ID")) ImGui.SetClipboardText(entry.ItemId.ToString());
     }
 
     private void ToggleFavorite(uint id)
     {
         if (!Settings.Favorites.Add(id)) Settings.Favorites.Remove(id);
         plugin.Save();
+        Invalidate();
     }
+
+    private void TogglePinned(uint id)
+    {
+        if (!Settings.PinnedItems.Add(id)) Settings.PinnedItems.Remove(id);
+        plugin.Save();
+        Invalidate();
+    }
+
+    private static bool IsVirtualCategory(string id) => id is
+        BagPreferences.PinnedCategoryId or BagPreferences.RecentCategoryId;
 
     private void OpenContext(InventoryEntry entry)
     {
@@ -558,7 +691,7 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
         Span<byte> payload = stackalloc byte[sizeof(uint)];
         BitConverter.TryWriteBytes(payload, itemId);
         ImGui.SetDragDropPayload("ALXBAG_ITEM", payload);
-        ImGui.TextUnformatted("Auf eine Kategorie ziehen");
+        ImGui.TextUnformatted("Drag onto a category");
         ImGui.EndDragDropSource();
     }
 
@@ -576,11 +709,12 @@ internal sealed class MainWindow : NativeAwareWindow, IDisposable
 
     internal static string SourceName(InventorySource source) => source switch
     {
-        InventorySource.Bags => "Taschen",
-        InventorySource.Armory => "Arsenal",
-        InventorySource.Equipped => "Angelegt",
-        InventorySource.Saddlebag => "Sattel",
+        InventorySource.Bags => "Bags",
+        InventorySource.Armory => "Armoury",
+        InventorySource.Equipped => "Equipped",
+        InventorySource.Saddlebag => "Saddlebag",
         InventorySource.PremiumSaddlebag => "Premium",
+        InventorySource.Retainer => "Retainer",
         _ => source.ToString(),
     };
 

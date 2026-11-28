@@ -15,6 +15,7 @@ public sealed class InventoryService : IDisposable
     private readonly IDataManager data;
     private readonly IClientState client;
     private readonly IPlayerState player;
+    private readonly IGameGui gui;
     private readonly IFramework framework;
     private readonly IPluginLog log;
     private readonly Dictionary<uint, InventoryEntry> metadata = [];
@@ -29,12 +30,13 @@ public sealed class InventoryService : IDisposable
     private volatile bool clearNewRequested;
 
     public InventoryService(IGameInventory inventory, IDataManager data, IClientState client,
-        IPlayerState player, IFramework framework, IPluginLog log)
+        IPlayerState player, IGameGui gui, IFramework framework, IPluginLog log)
     {
         this.inventory = inventory;
         this.data = data;
         this.client = client;
         this.player = player;
+        this.gui = gui;
         this.framework = framework;
         this.log = log;
     }
@@ -44,6 +46,7 @@ public sealed class InventoryService : IDisposable
         new Dictionary<InventorySource, (int, int)>();
     public bool IsLoggedIn { get; private set; }
     public bool IsReady { get; private set; }
+    public bool IsRetainerOpen { get; private set; }
     public string? Error { get; private set; }
     public event Action? Changed;
 
@@ -106,7 +109,7 @@ public sealed class InventoryService : IDisposable
         }
         catch (Exception ex)
         {
-            var message = "Inventar konnte nicht gelesen werden. Details stehen unter /xllog.";
+            var message = "The inventory could not be read. See /xllog for details.";
             var changed = Error != message || Entries.Count != 0 || IsReady;
             if (Error != message)
                 log.Error(ex, "AlxBag could not refresh the live inventory.");
@@ -128,11 +131,17 @@ public sealed class InventoryService : IDisposable
         var capacities = new Dictionary<InventorySource, (int Used, int Capacity)>();
         var availableSources = new HashSet<InventorySource>();
 
+        var retainerOpen = IsRetainerUiOpen();
         foreach (var (source, containers) in InventoryContainers.Sources)
         {
+            if (source == InventorySource.Retainer && !retainerOpen)
+                continue;
             // In particular, saddlebag memory can exist without its contents being loaded.
             // Require the entire source before exposing it or counting free slots.
-            if (!containers.All(InventoryContainers.IsLoaded))
+            var loaded = source == InventorySource.Retainer
+                ? containers.Any(InventoryContainers.IsLoaded)
+                : containers.All(InventoryContainers.IsLoaded);
+            if (!loaded)
                 continue;
             availableSources.Add(source);
             var used = 0;
@@ -186,11 +195,12 @@ public sealed class InventoryService : IDisposable
             entries[i] = entries[i] with { IsNew = newItems.Contains(ItemKey.From(entries[i])) };
 
         var ready = availableSources.Contains(InventorySource.Bags);
-        var changed = Error != null || IsReady != ready || !Entries.SequenceEqual(entries) ||
+        var changed = Error != null || IsReady != ready || IsRetainerOpen != retainerOpen || !Entries.SequenceEqual(entries) ||
             Capacity.Count != capacities.Count || capacities.Any(x =>
                 !Capacity.TryGetValue(x.Key, out var old) || old != x.Value);
         Error = null;
         IsReady = ready;
+        IsRetainerOpen = retainerOpen;
         Entries = entries.ToArray();
         Capacity = capacities;
         previousTotals = totals;
@@ -199,6 +209,15 @@ public sealed class InventoryService : IDisposable
         if (changed)
             Changed?.Invoke();
     }
+
+    private bool IsRetainerUiOpen() =>
+        gui.GetAddonByName("Retainer").IsVisible ||
+        gui.GetAddonByName("RetainerItemList").IsVisible ||
+        gui.GetAddonByName("RetainerItemTransferList").IsVisible ||
+        gui.GetAddonByName("InventoryRetainer").IsVisible ||
+        gui.GetAddonByName("RetainerGrid0").IsVisible ||
+        gui.GetAddonByName("RetainerGrid1").IsVisible ||
+        gui.GetAddonByName("RetainerList").IsVisible;
 
     private InventoryEntry GetMetadata(uint itemId)
     {
@@ -225,7 +244,7 @@ public sealed class InventoryService : IDisposable
         }
         else
         {
-            entry = new InventoryEntry { ItemId = itemId, Name = $"Gegenstand #{itemId}" };
+            entry = new InventoryEntry { ItemId = itemId, Name = $"Item #{itemId}" };
         }
         metadata[itemId] = entry;
         return entry;
@@ -238,6 +257,7 @@ public sealed class InventoryService : IDisposable
         IsLoggedIn = false;
         IsReady = false;
         Error = null;
+        IsRetainerOpen = false;
         characterId = 0;
         hasSnapshot = false;
         previousTotals.Clear();

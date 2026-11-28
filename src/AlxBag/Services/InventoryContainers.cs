@@ -14,6 +14,8 @@ internal static class InventoryContainers
         (InventorySource.Equipped, [1000]),
         (InventorySource.Saddlebag, [4000, 4001]),
         (InventorySource.PremiumSaddlebag, [4100, 4101]),
+        // Retainer pages are exposed only while the corresponding retainer UI is open.
+        (InventorySource.Retainer, [10000, 10001, 10002, 10003, 10004, 10005, 10006]),
     ];
 
     internal static unsafe bool IsLoaded(int containerId)

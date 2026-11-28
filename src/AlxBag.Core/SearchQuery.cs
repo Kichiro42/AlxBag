@@ -52,8 +52,8 @@ public static class SearchQuery
         {
             case "hq": return item.IsHq;
             case "nq": return !item.IsHq;
-            case "favorite": case "favourite": case "favorit": return preferences.Favorites.Contains(item.ItemId);
-            case "new": case "neu": return item.IsNew;
+            case "favorite": case "favourite": return preferences.Favorites.Contains(item.ItemId);
+            case "new": return item.IsNew;
             case "collectable": case "collectible": return item.IsCollectable;
         }
 
@@ -84,11 +84,12 @@ public static class SearchQuery
 
     private static bool SourceMatches(InventorySource source, string name) => name.ToLowerInvariant() switch
     {
-        "bags" or "bag" or "inventar" => source == InventorySource.Bags,
+        "bags" or "bag" => source == InventorySource.Bags,
         "armory" or "armoury" => source == InventorySource.Armory,
         "equipped" => source == InventorySource.Equipped,
         "saddlebag" => source == InventorySource.Saddlebag,
         "premium" or "premiumsaddlebag" => source == InventorySource.PremiumSaddlebag,
+        "retainer" => source == InventorySource.Retainer,
         _ => false,
     };
 

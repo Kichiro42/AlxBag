@@ -17,7 +17,7 @@ internal sealed class NativeOverlayClipper(IGameGui gui)
     private List<Vector4> nextPieces = [];
     private Vector4? previousPreview;
 
-    public unsafe void Apply(string mainName, string configName, IEnumerable<string> nativeAddons, NativeItemDrag drag)
+    public unsafe void Apply(string mainName, string retainerName, string configName, IEnumerable<string> nativeAddons, NativeItemDrag drag)
     {
         holes.Clear();
         foreach (var name in nativeAddons) AddBounds(name);
@@ -41,7 +41,7 @@ internal sealed class NativeOverlayClipper(IGameGui gui)
             if (!window.Active) continue;
             var root = window.RootWindow;
             var name = Marshal.PtrToStringUTF8((nint)root.Name);
-            if (name != mainName && name != configName) continue;
+            if (name != mainName && name != retainerName && name != configName) continue;
             Clip(window.DrawList);
         }
     }

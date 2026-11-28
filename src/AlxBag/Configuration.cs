@@ -14,9 +14,14 @@ public sealed class Configuration : IPluginConfiguration
         Settings ??= new();
         Settings.IncludedSources ??= [InventorySource.Bags];
         Settings.Favorites ??= [];
+        Settings.PinnedItems ??= [];
         Settings.CategoryOverrides ??= [];
         Settings.CustomCategories ??= [];
         Settings.CollapsedCategories ??= [];
+        Settings.CategoryNames ??= [];
+        Settings.DisabledCategories ??= [];
+        Settings.RetainerCategories ??= new() { IsRetainerProfile = true };
+        Settings.RetainerCategories.IsRetainerProfile = true;
         Settings.CustomCategories = Settings.CustomCategories.Where(c => c is not null).ToList();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var category in Settings.CustomCategories)
@@ -27,8 +32,11 @@ public sealed class Configuration : IPluginConfiguration
                 category.Id = Guid.NewGuid().ToString("N");
                 ids.Add(category.Id);
             }
-            category.Name = string.IsNullOrWhiteSpace(category.Name) ? "Custom category" : category.Name;
+            category.Name = string.IsNullOrWhiteSpace(category.Name) ? "New category" : category.Name;
             category.Query ??= string.Empty;
+            category.Rules ??= [];
+            if (category.Rules.Count == 0 && !string.IsNullOrWhiteSpace(category.Query))
+                category.Rules.Add(category.Query);
         }
         Settings.IconSize = Math.Clamp(Settings.IconSize, 32, 80);
         if (!Enum.IsDefined(Settings.SortMode)) Settings.SortMode = SortMode.Name;

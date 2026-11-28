@@ -30,6 +30,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly NativeItemDrag nativeDrag;
     private readonly NativeOverlayClipper nativeOverlay;
     private readonly MainWindow main;
+    private readonly RetainerWindow retainer;
     private readonly ConfigWindow config;
     private bool wasNativeOpen;
     private bool openedWithInventory;
@@ -50,13 +51,16 @@ public sealed class Plugin : IDalamudPlugin
     {
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new();
         Configuration.Normalize();
-        inventory = new(GameInventory, Data, Client, Player, Framework, Log);
+        inventory = new(GameInventory, Data, Client, Player, GameGui, Framework, Log);
         actions = new(GameInventory, GameGui, Client, Framework, Log);
         nativeDrag = new(GameInventory, GameGui, Client, Framework, Log);
         nativeOverlay = new(GameGui);
         config = new(this);
         main = new(this, inventory, actions, nativeDrag, Textures, () => config.IsOpen = true);
+        retainer = new(this, inventory, actions, Textures);
+        retainer.SetOpenConfig(() => config.IsOpen = true);
         windows.AddWindow(main);
+        windows.AddWindow(retainer);
         windows.AddWindow(config);
         Commands.AddHandler("/alxbag", new CommandInfo(OnCommand)
         {
@@ -81,7 +85,7 @@ public sealed class Plugin : IDalamudPlugin
         windows.Draw();
         var nativeActive = IsNativeInteractionActive;
         lastUiDraw = Environment.TickCount64;
-        lastUiHovered = (main.IsOpen && main.IsHovered) || (config.IsOpen && config.IsHovered);
+        lastUiHovered = (main.IsOpen && main.IsHovered) || (retainer.IsOpen && retainer.IsHovered) || (config.IsOpen && config.IsHovered);
         var exclusiveGameCursor = nativeActive || lastUiHovered;
         UpdateGameCursorOwnership(exclusiveGameCursor);
         UpdateSoftwareCursor(exclusiveGameCursor);
@@ -92,11 +96,12 @@ public sealed class Plugin : IDalamudPlugin
             nativeInteractionWasActive = false;
             return;
         }
-        nativeOverlay.Apply(main.WindowName, config.WindowName,
+        nativeOverlay.Apply(main.WindowName, retainer.WindowName, config.WindowName,
             actions.IsInteractionActive ? ItemActions.NativeInteractionAddons : [], nativeDrag);
         // The game renders below Dalamud. While its menu/drag owns the gesture,
         // let it receive mouse input and keep our window state for restoration.
         main.IsFocused = main.IsHovered = false;
+        retainer.IsFocused = retainer.IsHovered = false;
         config.IsFocused = config.IsHovered = false;
         if (!nativeInteractionWasActive)
         {
@@ -231,5 +236,6 @@ public sealed class Plugin : IDalamudPlugin
         inventory.Dispose();
         main.Dispose();
         windows.RemoveAllWindows();
+        retainer.Dispose();
     }
 }
