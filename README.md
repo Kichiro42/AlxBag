@@ -102,7 +102,7 @@ Multiple search terms are combined with **AND**. Use quotes for phrases and pref
 
 ## Plugin repository distribution
 
-The normal Dalamud installer requires a publicly reachable ZIP and a separately hosted JSON repository file. This project does not contain a preconfigured public repository URL.
+The normal Dalamud installer requires a publicly reachable ZIP and a separately hosted JSON repository file. AlxBag provides this repository metadata in [`pluginmaster.json`](pluginmaster.json).
 
 1. Publish `artifacts\latest.zip` as a release asset or on an HTTPS host.
 2. Generate the repository file using the direct download URL:

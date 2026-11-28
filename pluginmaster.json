@@ -4,14 +4,14 @@
     "Name": "AlxBag",
     "Punchline": "Your inventory, automatically organized into categories.",
     "Description": "A unified inventory view with categories, search, favorites, custom rules, pinned items, multiple layouts, and Retainer inventory support.",
-    "Changelog": "- Added Retainer inventory support and category management\n- Added Grid, Grid mini, List and List mini layouts\n- Added inventory-style context actions and category assignment\n- Improved category ordering and English UI",
+    "Changelog": "- Added isolated profiles for layout, categories, rules, favorites, pinned/recent items, and Retainer settings\n- Added the AlxBag icon to the Dalamud plugin browser and About page\n- Added a visible Ko-fi support link",
     "IsHide": false,
     "InternalName": "AlxBag",
-    "AssemblyVersion": "0.1.12.0",
+    "AssemblyVersion": "0.1.12.1",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
-    "DownloadLinkInstall": "https://github.com/Kichiro42/AlxBag/releases/download/v0.1.12.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Kichiro42/AlxBag/releases/download/v0.1.12.0/latest.zip",
+    "DownloadLinkInstall": "https://github.com/Kichiro42/AlxBag/releases/download/v0.1.12.1/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Kichiro42/AlxBag/releases/download/v0.1.12.1/latest.zip",
     "RepoUrl": "https://github.com/Kichiro42/AlxBag",
     "IconUrl": "https://raw.githubusercontent.com/Kichiro42/AlxBag/main/assets/alxbag-icon.png"
   }
