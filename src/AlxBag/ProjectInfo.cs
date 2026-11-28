@@ -5,16 +5,16 @@ internal static class ProjectInfo
     public const string Name = "AlxBag";
     public const string Author = "AlxBag contributors";
     public const string Publisher = "Kichiro42";
-    public const string Version = "1.0.0";
+    public const string Version = "1.0.1.0";
     public const string GitHubUrl = "https://github.com/Kichiro42/AlxBag";
     public const string KoFiUrl = "https://ko-fi.com/kichiro42";
 
     public static readonly (string Version, string Date, string[] Changes)[] Changelog =
     [
-        ("1.0.1", "2026-11-28", [
+        ("1.0.1.0", "2026-11-28", [
             "Fixed Dalamud package version metadata and reduced the plugin icon to a supported resolution.",
         ]),
-        ("1.0.0", "2026-11-28", [
+        ("1.0.0.0", "2026-11-28", [
             "First stable release of AlxBag.",
             "Added independent profiles, Retainer inventory views, multiple layouts and native inventory interactions.",
             "Included the AlxBag icon in the distributable plugin package.",
