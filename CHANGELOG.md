@@ -1,9 +1,9 @@
 # SphereBag Changelog
 
-## Unreleased
+## 2.0.0.1 - 2026-11-30
 
-- Renamed the plugin and GitHub project to SphereBag and added the `/spherebag` command.
-- Kept the existing Dalamud installation, saved settings, window positions, and legacy command compatible.
+- Renamed the plugin and GitHub project to SphereBag. Use `/spherebag` and `/spherebag config`.
+- SphereBag has its own Dalamud plugin ID, settings, and window positions. Disable or uninstall the previous plugin before installing SphereBag.
 
 ## 2.0.0.0 - 2026-11-30
 

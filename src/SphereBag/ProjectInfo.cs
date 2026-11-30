@@ -4,7 +4,7 @@ internal static class ProjectInfo
 {
     public const string Name = "SphereBag";
     // KamiToolKit keys saved window positions by native addon name.
-    public const string NativeAddonPrefix = "AlxBagNative";
+    public const string NativeAddonPrefix = "SphereBagNative";
     public const string Author = "SphereBag contributors";
     public const string Publisher = "Kichiro42";
     public static string Version => typeof(ProjectInfo).Assembly.GetName().Version?.ToString() ?? "unknown";
@@ -13,6 +13,10 @@ internal static class ProjectInfo
 
     public static readonly (string Version, string Date, string[] Changes)[] Changelog =
     [
+        ("2.0.0.1", "2026-11-30", [
+            "Completed the switch to SphereBag with a new Dalamud plugin ID and separate settings.",
+            "Open Inventory with /spherebag and Settings with /spherebag config.",
+        ]),
         ("2.0.0.0", "2026-11-30", [
             "Rebuilt Inventory, Retainer, Saddlebag, and Settings with native game components.",
             "Added independent views and sorting, configurable window replacement, and a currency browser and footer.",

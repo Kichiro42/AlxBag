@@ -32,7 +32,6 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private static readonly string[] RetainerInventoryAddons = ["InventoryRetainer", "InventoryRetainerLarge"];
     private const string InventoryCommand = "/spherebag";
-    private const string LegacyInventoryCommand = "/alxbag";
     private const string ArmouryInventoryAddon = "ArmouryBoard";
     private const string EquippedInventoryAddon = "Character";
     private static readonly bool EnableNativeArmoury = false;
@@ -105,7 +104,6 @@ public sealed partial class Plugin : IDalamudPlugin
         {
             HelpMessage = "Open your inventory. Subcommands: config, refresh, help; /spherebag <query>.",
         });
-        Commands.AddHandler(LegacyInventoryCommand, new CommandInfo(OnCommand) { ShowInHelp = false });
         PluginInterface.UiBuilder.Draw += DrawUi;
         PluginInterface.UiBuilder.OpenMainUi += OpenMain;
         PluginInterface.UiBuilder.OpenConfigUi += OpenConfig;
@@ -769,7 +767,6 @@ public sealed partial class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.OpenMainUi -= OpenMain;
         PluginInterface.UiBuilder.OpenConfigUi -= OpenConfig;
         Commands.RemoveHandler(InventoryCommand);
-        Commands.RemoveHandler(LegacyInventoryCommand);
         actions.Dispose();
         inventory.Dispose();
     }

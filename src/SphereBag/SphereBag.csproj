@@ -1,8 +1,7 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>2.0.0.0</Version>
-    <!-- Dalamud uses this as the installed plugin ID and config key. -->
-    <AssemblyName>AlxBag</AssemblyName>
+    <Version>2.0.0.1</Version>
+    <AssemblyName>SphereBag</AssemblyName>
     <RootNamespace>SphereBag</RootNamespace>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
