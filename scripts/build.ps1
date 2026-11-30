@@ -8,8 +8,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $buildDirectory = Join-Path $repositoryRoot 'artifacts\build'
-# Retain the installed plugin ID and the existing dev-plugin path.
-$pluginInternalName = 'AlxBag'
+$pluginInternalName = 'SphereBag'
 $packageDirectory = Join-Path $repositoryRoot "artifacts\$pluginInternalName"
 $archivePath = Join-Path $repositoryRoot 'artifacts\latest.zip'
 

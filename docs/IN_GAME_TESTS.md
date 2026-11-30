@@ -4,10 +4,10 @@ Use this checklist after building and after FFXIV or Dalamud updates. It documen
 
 ## Loading and lifecycle
 
-- [ ] `AlxBag.dll`, `SphereBag.Core.dll`, and `AlxBag.json` are in the same plugin directory.
+- [ ] `SphereBag.dll`, `SphereBag.Core.dll`, and `SphereBag.json` are in the same plugin directory.
 - [ ] Enable the plugin through the development plugin path; `/xllog` shows no SphereBag load errors.
 - [ ] `/spherebag`, `/spherebag config`, and `/spherebag help` work.
-- [ ] After upgrading, the active profile, categories, and window positions are retained. The old `/alxbag` command still opens the same inventory.
+- [ ] With the previous installation disabled, SphereBag starts with a fresh Default profile. Change a setting and move a window, then reload and verify that SphereBag restores its own settings and positions.
 - [ ] Disable and re-enable the plugin while its window is open; there are no duplicate windows or commands.
 - [ ] Log out and into another character; no items from the previous character remain visible.
 - [ ] Zone changes and loading screens produce no errors or phantom items.

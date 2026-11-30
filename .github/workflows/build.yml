@@ -48,5 +48,5 @@ jobs:
           name: SphereBag
           path: |
             artifacts/latest.zip
-            artifacts/AlxBag/**
+            artifacts/SphereBag/**
           if-no-files-found: error

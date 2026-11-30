@@ -4,7 +4,7 @@ SphereBag is a native, categorized inventory for **Final Fantasy XIV** on XIVLau
 
 Open the inventory with `/spherebag` and settings with `/spherebag config`. This README describes the development build. The custom repository installs the published version listed in [pluginmaster.json](pluginmaster.json).
 
-Existing installations retain their settings and window positions. Existing custom-repository URLs and the `/alxbag` command continue to work. Dalamud uses the existing internal ID, so the plugin DLL and manifest retain their original filenames.
+Version 2.0.0.1 uses the SphereBag plugin ID. Disable or uninstall the previous plugin before installing SphereBag. SphereBag starts with its own settings and window positions. The custom repository URL still works.
 
 ## Inventory, Retainer and Saddlebag
 
@@ -52,9 +52,9 @@ The script downloads and verifies the pinned KamiToolKit source on the first bui
 
 | File | Purpose |
 | --- | --- |
-| `artifacts\AlxBag\AlxBag.dll` | Load locally in Dalamud |
-| `artifacts\AlxBag\SphereBag.Core.dll` | Plugin dependency |
-| `artifacts\AlxBag\AlxBag.json` | Generated plugin manifest |
+| `artifacts\SphereBag\SphereBag.dll` | Load locally in Dalamud |
+| `artifacts\SphereBag\SphereBag.Core.dll` | Plugin dependency |
+| `artifacts\SphereBag\SphereBag.json` | Generated plugin manifest |
 | `artifacts\latest.zip` | Distributable plugin package |
 
 Dalamud supplies its platform libraries. The build workflow stores its package as an artifact, and the separate release workflow publishes the package for a release tag.
@@ -80,7 +80,7 @@ The repository must be publicly accessible for Dalamud to download the manifest 
 ### Local development install
 
 1. Start FFXIV through XIVLauncher with Dalamud enabled.
-2. Open `/xlsettings` and add the full path to `artifacts\AlxBag\AlxBag.dll` under **Experimental → Dev Plugin Locations**.
+2. Open `/xlsettings` and add the full path to `artifacts\SphereBag\SphereBag.dll` under **Experimental → Dev Plugin Locations**. Remove the previous development location if it is still configured.
 3. Save the settings and enable SphereBag under `/xlplugins` in the development plugins list.
 4. Keep the DLL and the other package files in the same directory.
 5. Open the inventory with `/spherebag`.

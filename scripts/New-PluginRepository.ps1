@@ -11,7 +11,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-if (-not $ManifestPath) { $ManifestPath = Join-Path $PSScriptRoot '..\artifacts\AlxBag\AlxBag.json' }
+if (-not $ManifestPath) { $ManifestPath = Join-Path $PSScriptRoot '..\artifacts\SphereBag\SphereBag.json' }
 if (-not $OutputPath) { $OutputPath = Join-Path $PSScriptRoot '..\artifacts\repo.json' }
 $releaseUri = $null
 if (-not [Uri]::TryCreate($ReleaseZipUrl, [UriKind]::Absolute, [ref] $releaseUri) -or
@@ -40,7 +40,7 @@ if ([Net.IPAddress]::TryParse($releaseHost, [ref] $literalAddress)) {
 }
 
 $manifest = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($manifest.InternalName -cne 'AlxBag' -or [int] $manifest.DalamudApiLevel -ne 15) {
+if ($manifest.InternalName -cne 'SphereBag' -or [int] $manifest.DalamudApiLevel -ne 15) {
     throw 'ManifestPath must point to the generated SphereBag manifest for Dalamud API 15.'
 }
 if ($manifest.AssemblyVersion -ne $Version) {
