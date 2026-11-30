@@ -11,6 +11,8 @@ public sealed class Configuration : IPluginConfiguration
     public BagPreferences Settings { get; set; } = new();
     public Dictionary<string, BagPreferences> Profiles { get; set; } = [];
     public string ActiveProfile { get; set; } = "Default";
+    public float NativeConfigWindowWidth { get; set; } = 760;
+    public float NativeConfigWindowHeight { get; set; } = 580;
 
     public void Normalize()
     {
@@ -20,6 +22,8 @@ public sealed class Configuration : IPluginConfiguration
         if (Profiles.Count == 0) Profiles["Default"] = Clone(Settings);
         if (!Profiles.ContainsKey(ActiveProfile)) ActiveProfile = Profiles.ContainsKey("Default") ? "Default" : Profiles.Keys.First();
         Settings = Profiles[ActiveProfile];
+        NativeConfigWindowWidth = Math.Clamp(NativeConfigWindowWidth, 740, 1400);
+        NativeConfigWindowHeight = Math.Clamp(NativeConfigWindowHeight, 480, 1000);
         NormalizePreferences(Settings);
         foreach (var profile in Profiles.Values) NormalizePreferences(profile);
     }
@@ -58,12 +62,12 @@ public sealed class Configuration : IPluginConfiguration
     {
         settings.IncludedSources ??= [InventorySource.Bags];
         settings.Favorites ??= [];
-        settings.PinnedItems ??= [];
         settings.CategoryOverrides ??= [];
         settings.CustomCategories ??= [];
         settings.CollapsedCategories ??= [];
         settings.CategoryNames ??= [];
         settings.DisabledCategories ??= [];
+        settings.FooterCurrencies = CurrencyIds.NormalizeSelection(settings.FooterCurrencies);
         settings.RetainerCategories ??= new() { IsRetainerProfile = true };
         settings.RetainerCategories.IsRetainerProfile = true;
         settings.CustomCategories = settings.CustomCategories.Where(c => c is not null).ToList();
@@ -77,8 +81,10 @@ public sealed class Configuration : IPluginConfiguration
             category.Rules ??= [];
             if (category.Rules.Count == 0 && !string.IsNullOrWhiteSpace(category.Query)) category.Rules.Add(category.Query);
         }
-        settings.IconSize = Math.Clamp(settings.IconSize, 32, 80);
-        if (!Enum.IsDefined(settings.SortMode)) settings.SortMode = SortMode.Name;
-        if (!Enum.IsDefined(settings.ViewMode)) settings.ViewMode = ViewMode.Grid;
+        settings.SetNativeWindowSize(InventorySource.Bags, new(settings.NativeWindowWidth, settings.NativeWindowHeight));
+        settings.InitializeNativeStorageWindowSizes();
+        settings.NativeSidebarWidth = Math.Clamp(settings.NativeSidebarWidth, 140, 320);
+        settings.SetNativeWindowView(InventorySource.Bags, settings.GetNativeWindowView(InventorySource.Bags));
+        settings.InitializeNativeStorageWindowViews();
     }
 }

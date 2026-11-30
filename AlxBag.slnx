@@ -1,4 +1,11 @@
 <Solution>
+  <Folder Name="/artifacts/" />
+  <Folder Name="/artifacts/upstream-dependencies/" />
+  <Folder Name="/artifacts/upstream-dependencies/KamiToolKit-ff7332e3ca9b396fb6bc8efca069505a31820731/">
+    <Project Path="artifacts/upstream-dependencies/KamiToolKit-ff7332e3ca9b396fb6bc8efca069505a31820731/KamiToolKit.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/AlxBag/AlxBag.csproj" />
     <Project Path="src/AlxBag.Core/AlxBag.Core.csproj" />

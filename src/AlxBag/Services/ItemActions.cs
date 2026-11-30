@@ -1,6 +1,5 @@
 using AlxBag.Core;
 using Dalamud.Game.Inventory;
-using Dalamud.Game.NativeWrapper;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
@@ -10,7 +9,7 @@ namespace AlxBag.Services;
 /// <summary>Hands individual user requests to the game after revalidating their live slot.</summary>
 public sealed class ItemActions : IDisposable
 {
-    internal static IEnumerable<string> NativeInteractionAddons => InteractionAddons;
+    internal static readonly string[] BagInventoryAddons = ["Inventory", "InventoryLarge", "InventoryExpansion"];
     private static readonly string[] InteractionAddons =
     [
         "ContextMenu", "AddonContextSub", "ContextSub", "ContextIconMenu", "ContextIconMenuSub",
@@ -39,16 +38,17 @@ public sealed class ItemActions : IDisposable
     public string? Error { get; private set; }
 
     /// <summary>
-    /// Set before queuing the native call, so the overlay can release mouse input and
-    /// stop covering the game's menu before that menu first appears.
+    /// Set before queuing the native call so FFXIV receives input as soon as its menu appears.
     /// </summary>
     public bool IsInteractionActive => interaction.IsActive;
 
-    public bool IsNativeInventoryOpen => GetOwner(InventorySource.Bags).IsVisible;
+    public bool IsNativeInventoryOpen => BagInventoryAddons.Any(name => gui.GetAddonByName(name).IsVisible);
 
     /// <returns>True when opened, or queued for validation on the framework thread.</returns>
-    public bool TryOpenContext(InventoryEntry entry)
+    internal bool TryOpenNativeContext(InventoryEntry entry)
     {
+        if (entry.Source is not (InventorySource.Bags or InventorySource.Retainer or InventorySource.Saddlebag or
+            InventorySource.PremiumSaddlebag or InventorySource.Armory or InventorySource.Equipped)) return false;
         Error = null;
         if (disposed || interaction.IsActive)
             return false;
@@ -88,16 +88,15 @@ public sealed class ItemActions : IDisposable
             if (!TryValidate(entry, out _))
                 return false;
 
-            var owner = GetOwner(entry.Source);
-            if (!owner.IsVisible)
-            return Fail("Open the corresponding game inventory first (bag, armoury, character or saddlebag).");
-
             var agent = AgentInventoryContext.Instance();
             if (agent == null)
             return Fail("The game context menu is currently unavailable.");
 
+            // Native bag slots use the inventory context agent's addon ID.
             BeginInteraction(expectingMenu: true);
-            agent->OpenForItemSlot((InventoryType)entry.Container, entry.Slot, 0, owner.Id);
+            agent->OpenForItemSlot((InventoryType)entry.Container, entry.Slot, 0, agent->AddonId);
+            log.Information("AlxBag requested the game context menu for native {Source} slot {Container}/{Slot}.",
+                entry.Source, entry.Container, entry.Slot);
             Error = null;
             return true;
         }
@@ -167,7 +166,7 @@ public sealed class ItemActions : IDisposable
         var loggedIn = client.IsLoggedIn;
         var visible = loggedIn && InteractionAddons.Any(name => gui.GetAddonByName(name).IsVisible);
         if (interaction.Update(Environment.TickCount64, loggedIn, visible))
-            Error = "The game did not open a context menu. Keep the corresponding original inventory open and try again.";
+            Error = "The game did not open a context menu. Try again.";
     }
 
     public void Dispose()
@@ -177,25 +176,6 @@ public sealed class ItemActions : IDisposable
         framework.Update -= UpdateInteraction;
     }
 
-    private AtkUnitBasePtr GetOwner(InventorySource source)
-    {
-        string[] names = source switch
-        {
-            InventorySource.Bags => ["Inventory", "InventoryLarge", "InventoryExpansion"],
-            InventorySource.Armory => ["ArmouryBoard"],
-            InventorySource.Equipped => ["Character"],
-            InventorySource.Saddlebag or InventorySource.PremiumSaddlebag => ["InventoryBuddy", "InventoryBuddy2"],
-            InventorySource.Retainer => ["Retainer", "RetainerItemList", "RetainerItemTransferList", "InventoryRetainer", "RetainerGrid0", "RetainerGrid1", "RetainerList"],
-            _ => [],
-        };
-        foreach (var name in names)
-        {
-            var addon = gui.GetAddonByName(name);
-            if (addon.IsVisible)
-                return addon;
-        }
-        return default;
-    }
 
     private bool Fail(string message)
     {

@@ -9,7 +9,7 @@ Current decision: AlxBag will not implement a separate Junk system. Users should
 1. Extended list columns
 2. Category groups
 3. Drag-and-drop category management
-4. Pinned and recent items
+4. Recent items
 5. Bank view
 6. Extended search syntax
 7. Item quality presentation
@@ -47,17 +47,15 @@ Current decision: AlxBag will not implement a separate Junk system. Users should
 - Generate group names automatically when appropriate.
 - Allow custom group names.
 
-### 4. Pinned and recent items
+### 4. Recent items
 
 Add virtual categories for:
 
-- Pinned Items.
 - Recent Items.
 - Junk Items.
 
 Possible behavior:
 
-- Pin an item permanently.
 - Show recently acquired items.
 - Hide or show each virtual category independently.
 - Allow virtual categories to participate in the normal layout.
@@ -210,7 +208,6 @@ This should replace the removed Up/Down controls rather than reintroducing them.
 
 Allow each virtual category to be shown or hidden independently:
 
-- Pinned Items.
 - Recent Items.
 - Junk.
 - Offline Bank.
@@ -236,7 +233,6 @@ Optionally show:
 - Dim locked items.
 - Desaturate junk items.
 - Mark new items.
-- Highlight pinned items.
 - Use special borders for important items.
 
 ### 20. Settings organization

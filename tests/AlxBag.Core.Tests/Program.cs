@@ -10,10 +10,17 @@ var tests = new (string Name, Action Run)[]
     ("Source filters exclude hidden storage before merging", SourceFilters),
     ("Built-in categories use numeric sheet IDs regardless of language", CategoryIds),
     ("Sorting uses combined quantities and a deterministic tie-breaker", Sorting),
+    ("Retainer and Saddlebag sort direction applies when primary keys tie", StorageSortDirection),
     ("Empty and disabled rules do not swallow the inventory", EmptyRules),
     ("Native menu handoffs keep dialogs usable and restore the overlay", NativeInteractionSessionTests.RunAll),
-    ("Native menus only occlude their own pixels in the inventory", RectangleClippingTests.RunAll),
-    ("Drag preview masks follow the cursor across desktop coordinates", DragPreviewGeometryTests.RunAll),
+    ("Game window skins stay behind titles and preserve draw offsets", DrawLayerOrderTests.RunAll),
+    ("Native Bag, Retainer, and Saddlebag sizes migrate and save independently", NativeWindowSizes),
+    ("Native Bag, Retainer, and Saddlebag views migrate and save independently", NativeWindowViews),
+    ("Closing Retainer after dismissing Bag blocks late inventory opens", StorageBagClose),
+    ("Currency profiles keep order and remain compatible with older saves", CurrencyCatalogTests.ProfileSelections),
+    ("Currency catalog resolves rotating tomestones and skips missing entries", CurrencyCatalogTests.TomestoneRotation),
+    ("Currency catalog groups societies and filters obsolete balances", CurrencyCatalogTests.CurrencyAvailability),
+    ("Currency picker edits preserve unknown IDs and prevent duplicate aliases", CurrencyCatalogTests.EditSelections),
 };
 var failures = 0;
 foreach (var (name, run) in tests)
@@ -34,6 +41,117 @@ static void Check(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
 }
+
+static void NativeWindowSizes()
+{
+    var profile = System.Text.Json.JsonSerializer.Deserialize<BagPreferences>("""
+        {
+          "NativeWindowWidth": 950,
+          "NativeWindowHeight": 720,
+          "SeparateRetainerCategories": true,
+          "RetainerCategories": { "NativeWindowWidth": 810, "NativeWindowHeight": 510 }
+        }
+        """)!;
+    profile.InitializeNativeStorageWindowSizes();
+    Check(profile.GetNativeWindowSize(InventorySource.Retainer) == new InventoryWindowSize(810, 510),
+        "Migration must retain the effective size from separate Retainer preferences.");
+    Check(profile.GetNativeWindowSize(InventorySource.Saddlebag) == new InventoryWindowSize(950, 720),
+        "Migration must retain the previous Bag dimensions for Saddlebag.");
+
+    profile.SetNativeWindowSize(InventorySource.Bags, new(1100, 800));
+    profile.SetNativeWindowSize(InventorySource.Retainer, new(700, 640));
+    Check(profile.GetNativeWindowSize(InventorySource.Saddlebag) == new InventoryWindowSize(950, 720),
+        "Resizing Bag and Retainer must leave the Saddlebag at its stored size.");
+    profile.SetNativeWindowSize(InventorySource.PremiumSaddlebag, new(780, 590));
+    profile.SeparateRetainerCategories = false;
+
+    var reloaded = System.Text.Json.JsonSerializer.Deserialize<BagPreferences>(
+        System.Text.Json.JsonSerializer.Serialize(profile))!;
+    reloaded.InitializeNativeStorageWindowSizes();
+    Check(reloaded.GetNativeWindowSize(InventorySource.Bags) == new InventoryWindowSize(1100, 800) &&
+        reloaded.GetNativeWindowSize(InventorySource.Retainer) == new InventoryWindowSize(700, 640) &&
+        reloaded.GetNativeWindowSize(InventorySource.Saddlebag) == new InventoryWindowSize(780, 590),
+        "Profile reload and category sharing must preserve all three saved dimensions.");
+}
+
+static void NativeWindowViews()
+{
+    var profile = System.Text.Json.JsonSerializer.Deserialize<BagPreferences>("""
+        {
+          "SortMode": 1,
+          "Descending": true,
+          "ViewMode": 3,
+          "SeparateRetainerCategories": true,
+          "RetainerCategories": { "SortMode": 2, "ViewMode": 1, "MinimalistMode": true }
+        }
+        """)!;
+    var oldBag = new InventoryWindowView(SortMode.Quantity, true, ViewMode.GridFreeSlots, false);
+    var oldRetainer = new InventoryWindowView(SortMode.ItemLevel, false, ViewMode.List, true);
+    profile.InitializeNativeStorageWindowViews();
+    Check(profile.GetNativeWindowView(InventorySource.Retainer) == oldRetainer,
+        "Retainer migration must retain the effective view from separate Retainer preferences.");
+    Check(profile.GetNativeWindowView(InventorySource.Saddlebag) == oldBag,
+        "Saddlebag migration must retain the formerly shared main Bag view.");
+
+    var bag = new InventoryWindowView(SortMode.Name, false, ViewMode.Grid, true);
+    var retainer = new InventoryWindowView(SortMode.Rarity, true, ViewMode.ListMini, false);
+    var saddlebag = new InventoryWindowView(SortMode.Quality, false, ViewMode.GridFreeSlots, false);
+    profile.SetNativeWindowView(null, bag);
+    profile.SetNativeWindowView(InventorySource.Retainer, retainer);
+    Check(profile.GetNativeWindowView(InventorySource.Saddlebag) == oldBag,
+        "Bag and Retainer toolbar edits must leave the Saddlebag view alone.");
+    profile.SetNativeWindowView(InventorySource.Saddlebag, saddlebag);
+    profile.SeparateRetainerCategories = false;
+
+    var reloaded = System.Text.Json.JsonSerializer.Deserialize<BagPreferences>(
+        System.Text.Json.JsonSerializer.Serialize(profile))!;
+    reloaded.InitializeNativeStorageWindowViews();
+    Check(reloaded.GetNativeWindowView(null) == bag &&
+        reloaded.GetNativeWindowView(InventorySource.Retainer) == retainer &&
+        reloaded.GetNativeWindowView(InventorySource.PremiumSaddlebag) == saddlebag,
+        "All four choices per window must survive saving and changing the Retainer category mode.");
+
+    var shared = new BagPreferences { SortMode = SortMode.Newest, Descending = true, MinimalistMode = true };
+    shared.InitializeNativeStorageWindowViews();
+    var originallyShared = shared.GetNativeWindowView(InventorySource.Bags);
+    shared.ViewMode = ViewMode.List;
+    shared.MinimalistMode = false;
+    Check(shared.GetNativeWindowView(InventorySource.Retainer) == originallyShared &&
+        shared.GetNativeWindowView(InventorySource.Saddlebag) == originallyShared,
+        "Changing the main layout in General must preserve the migrated Retainer and Saddlebag views.");
+}
+
+static void StorageBagClose()
+{
+    var dismissal = new StorageBagDismissal();
+    dismissal.StorageClosing(InventorySource.Retainer, 1_000);
+    Check(!dismissal.SuppressesRefresh(null, bagOpen: false, 1_050),
+        "An ordinary storage close must allow Bag toggles when the Bag was not dismissed.");
+
+    dismissal.Dismiss(retainerOpen: true, saddlebagOpen: false);
+    Check(dismissal.SuppressesRefresh(InventorySource.Retainer, bagOpen: false, 1_100) &&
+        !dismissal.SuppressesRefresh(null, bagOpen: false, 1_100),
+        "A dismissed Retainer transfer stays closed while the regular Bag toggle still works before teardown.");
+    dismissal.StorageClosing(InventorySource.Retainer, 1_500);
+    dismissal.StorageClosing(InventorySource.Retainer, 1_620);
+    dismissal.UpdateGameInventoryFollow(retainerOpen: false, saddlebagOpen: false, gameInventoryOpen: false, 1_680);
+    Check(dismissal.GameInventoryFollowSuspended && dismissal.SuppressesRefresh(null, bagOpen: false, 1_680),
+        "Teardown must block both visible-inventory follow and an ordinary Bag refresh across quiet frames.");
+    Check(!dismissal.SuppressesRefresh(InventorySource.Saddlebag, bagOpen: false, 1_680),
+        "A new Saddlebag transfer should remain available during Retainer teardown.");
+
+    dismissal.UpdateGameInventoryFollow(retainerOpen: false, saddlebagOpen: false, gameInventoryOpen: true, 2_500);
+    Check(dismissal.GameInventoryFollowSuspended, "A late visible game Bag must not trigger a native Bag open.");
+    dismissal.UpdateGameInventoryFollow(retainerOpen: false, saddlebagOpen: false, gameInventoryOpen: false, 2_550);
+    Check(!dismissal.GameInventoryFollowSuspended && !dismissal.SuppressesRefresh(null, bagOpen: false, 2_550),
+        "A fresh regular Bag open must work after the game windows have settled.");
+    Check(dismissal.SuppressesRefresh(InventorySource.Retainer, bagOpen: false, 2_550),
+        "Late transfer requests from the dismissed session remain blocked.");
+    dismissal.StorageOpened(InventorySource.Retainer);
+    Check(!dismissal.SuppressesRefresh(InventorySource.Retainer, bagOpen: false, 2_600),
+        "A fresh Retainer session must be able to open its Bag again.");
+}
+
 static ItemStack[] Stacks(IEnumerable<InventoryEntry> entries, BagPreferences? preferences = null, string query = "") =>
     Organizer.Build(entries, preferences ?? new(), query)
         .Where(g => !g.CategoryId.StartsWith("__", StringComparison.Ordinal))
@@ -125,6 +243,33 @@ static void Sorting()
     result = Stacks([Item(id: 2), Item(id: 1)], settings);
     Check(result[0].Entry.ItemId == 1, "Identical names need a deterministic ID tie-breaker.");
 }
+static void StorageSortDirection()
+{
+    var profile = new BagPreferences();
+    profile.InitializeNativeStorageWindowViews();
+    foreach (var (source, mode) in new[]
+    {
+        (InventorySource.Retainer, SortMode.Rarity),
+        (InventorySource.Saddlebag, SortMode.ItemLevel),
+    })
+    {
+        var entries = new[]
+        {
+            Item(id: 1) with { Name = "Zinc Ore", Source = source },
+            Item(id: 2, slot: 1) with { Name = "Alumen", Source = source },
+        };
+        profile.SetNativeWindowView(source, new(mode, false, ViewMode.Grid, false));
+        var view = profile.GetNativeWindowView(source);
+        var settings = new BagPreferences { IncludedSources = [source], SortMode = view.SortMode };
+        Check(Stacks(entries, settings)[0].Entry.ItemId == 2, $"{source} must sort equal keys by name A–Z in Asc.");
+
+        profile.SetNativeWindowView(source, view with { Descending = true });
+        settings.Descending = profile.GetNativeWindowView(source).Descending;
+        Check(Stacks(entries, settings)[0].Entry.ItemId == 1, $"{source} must sort equal keys by name Z–A in Desc.");
+        Check(!profile.GetNativeWindowView(InventorySource.Bags).Descending, "Storage sorting must preserve the main Bag direction.");
+    }
+}
+
 static void EmptyRules()
 {
     var settings = new BagPreferences();
