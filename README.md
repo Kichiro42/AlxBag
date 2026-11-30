@@ -155,6 +155,8 @@ The bundled KamiToolKit revision is licensed under MIT. See the [third-party not
 
 SphereBag’s native inventory design was inspired by AetherBags by Zeffuro and contributors. Its native UI is built with KamiToolKit by MidoriKami. [AetherBags](https://github.com/Zeffuro/AetherBags) · [KamiToolKit](https://github.com/MidoriKami/KamiToolKit)
 
+Ellesmere's standalone bags addon for World of Warcraft helped inspire SphereBag's categorie section. [EllesmereUI: Standalone Bags](https://www.curseforge.com/wow/addons/eui-bags)
+
 ## Disclaimer
 
 SphereBag is an unofficial, fan-made plugin for **FINAL FANTASY XIV**. It is not affiliated with, endorsed, sponsored, or approved by Square Enix, XIVLauncher, or Dalamud.
