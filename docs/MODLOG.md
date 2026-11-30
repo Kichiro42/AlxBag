@@ -2,14 +2,14 @@
 
 ## Scope
 
-Research for replacing AlxBag's ImGui-rendered item presentation with FFXIV native addon nodes and game-owned item drag/drop. The reference inventory plugin and KamiToolKit checkouts listed in the Rebuild Plan were reviewed before implementation. See [Third-party notices](../THIRD-PARTY-NOTICES.md#native-inventory-implementation-reference) for the upstream source.
+Research for replacing SphereBag's ImGui-rendered item presentation with FFXIV native addon nodes and game-owned item drag/drop. The reference inventory plugin and KamiToolKit checkouts listed in the Rebuild Plan were reviewed before implementation. See [Third-party notices](../THIRD-PARTY-NOTICES.md#native-inventory-implementation-reference) for the upstream source.
 
 ## Verified from KamiToolKit source
 
 - `UI/Nodes/ComponentNode/DragDropNode.cs` wraps FFXIV's `AtkComponentDragDrop`.
 - The native drag-begin event writes the node's `DragDropPayload` to the game's drag interface. Native insert events call `OnPayloadAccepted` with the incoming game payload. The game owns the drag icon and component-level drag visuals.
 - A `DragDropNode` creates its child icon and event wiring in its constructor. The node should receive its fixed `Size` at construction, before attachment; do not resize these component nodes during per-frame drawing.
-- The reference plugin's KamiToolKit submodule exposes `KamiToolKit.Classes.RentedAtkValues`. AlxBag uses a stack-allocated four-value `AtkValue` buffer for the corresponding game item-move call because the 3.0.16 package API lacks that helper.
+- The reference plugin's KamiToolKit submodule exposes `KamiToolKit.Classes.RentedAtkValues`. SphereBag uses a stack-allocated four-value `AtkValue` buffer for the corresponding game item-move call because the 3.0.16 package API lacks that helper.
 
 ## Verified from the reference inventory plugin source
 
@@ -18,7 +18,7 @@ Research for replacing AlxBag's ImGui-rendered item presentation with FFXIV nati
 - `Helpers/InventoryMoveHelper.cs` routes occupied-slot drops through `RaptureAtkModule.HandleItemMove`; its direct-move path uses `InventoryManager.MoveItemSlot`.
 - `Addons/InventoryAddonBase.cs` and the native category nodes keep components attached to the native addon tree, rather than drawing item textures in an overlay.
 
-## Current AlxBag implementation
+## Current SphereBag implementation
 
 - `NativeInventoryWindow` creates 140 fixed-size native `DragDropNode`s for the four standard bag pages.
 - Occupied slots receive native icon, HQ folder, quantity, tooltip, and a live sorter-derived payload. Item drags use the native component and the game's payload/reference scheme.
@@ -31,8 +31,8 @@ Research for replacing AlxBag's ImGui-rendered item presentation with FFXIV nati
 
 - The failing native drag reached `_ActionBar05` with `Item`, UI container 49, slot 6, and reference 41. The icon in the game's inventory array matched the dragged icon with the HQ offset.
 - A direct save fallback was tried. The reported hotbar drops ended without passing its input and target checks, so it was removed.
-- The installed reference plugin's 1.0.0.5 DLL identifies commit `368bd4677b16594d9d4624efc8269ada7408d4f5`, which matches the local reference source. Its installed KamiToolKit DLL identifies `ff7332e3ca9b396fb6bc8efca069505a31820731`, which predates AlxBag's former 3.0.16 dependency. The older component base leaves the game's component virtual table in place, whereas 3.0.16 wraps it.
+- The installed reference plugin's 1.0.0.5 DLL identifies commit `368bd4677b16594d9d4624efc8269ada7408d4f5`, which matches the local reference source. Its installed KamiToolKit DLL identifies `ff7332e3ca9b396fb6bc8efca069505a31820731`, which predates SphereBag's former 3.0.16 dependency. The older component base leaves the game's component virtual table in place, whereas 3.0.16 wraps it.
 - During the investigation, a developer build recorded a main-bag drag from each addon through the same FFXIV drag manager. The trace captured the source payload, ancestry, final mouse state and hotbar target. It resolved the source from the native component or the previously hovered window.
-- The side-by-side trace showed identical payloads and an unlocked `_ActionBar05` slot 5 for both drags. The reference plugin used separate native components for a category and its item grid, with local slot node IDs. AlxBag now uses that structure. Slots remain attached to their grids and are rebound after the game ends a drag.
-- A subsequent failed AlxBag attempt confirmed the new component ancestry and local slot IDs at runtime. The user confirmed that the comparison build using the KamiToolKit binary shipped with the reference plugin placed the item on the hotbar. The regular build now compiles KamiToolKit from that binary's upstream revision and includes the corresponding assets and licenses.
+- The side-by-side trace showed identical payloads and an unlocked `_ActionBar05` slot 5 for both drags. The reference plugin used separate native components for a category and its item grid, with local slot node IDs. SphereBag now uses that structure. Slots remain attached to their grids and are rebound after the game ends a drag.
+- A subsequent failed SphereBag attempt confirmed the new component ancestry and local slot IDs at runtime. The user confirmed that the comparison build using the KamiToolKit binary shipped with the reference plugin placed the item on the hotbar. The regular build now compiles KamiToolKit from that binary's upstream revision and includes the corresponding assets and licenses.
 - The user also confirmed that hotbar drops work with the regular source build. Its log shows the native window opening, item drags, and a discard confirmation request.

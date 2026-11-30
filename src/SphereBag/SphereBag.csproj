@@ -1,0 +1,39 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>2.0.0.0</Version>
+    <!-- Dalamud uses this as the installed plugin ID and config key. -->
+    <AssemblyName>AlxBag</AssemblyName>
+    <RootNamespace>SphereBag</RootNamespace>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- ImageSharp is supplied transitively by the pinned KamiToolKit revision. -->
+    <NoWarn>$(NoWarn);NU1902;NU1903</NoWarn>
+    <Author>SphereBag contributors</Author>
+    <Name>SphereBag</Name>
+    <RepoUrl>https://github.com/Kichiro42/SphereBag</RepoUrl>
+    <Punchline>Your inventory, automatically organized into categories.</Punchline>
+    <Description>A unified inventory view inspired by AdiBags and ArkInventory: categories, search, favorites, custom rules, HQ/NQ support, new-item markers, and optional storage sources. Open with /spherebag; configure with /spherebag config.</Description>
+    <IconUrl>https://raw.githubusercontent.com/Kichiro42/SphereBag/main/assets/spherebag-icon.png</IconUrl>
+    <Tags>inventory;bags;categories;search;organisation</Tags>
+    <CategoryTags>UI;utility</CategoryTags>
+    <ApplicableVersion>any</ApplicableVersion>
+    <DalamudApiLevel>15</DalamudApiLevel>
+    <LoadRequiredState>0</LoadRequiredState>
+    <IsHide>false</IsHide>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <KamiToolKitRevision>ff7332e3ca9b396fb6bc8efca069505a31820731</KamiToolKitRevision>
+    <KamiToolKitProject>../../artifacts/upstream-dependencies/KamiToolKit-$(KamiToolKitRevision)/KamiToolKit.csproj</KamiToolKitProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SphereBag.Core/SphereBag.Core.csproj" />
+    <ProjectReference Include="$(KamiToolKitProject)"
+                      AdditionalProperties="SourceRevisionId=$(KamiToolKitRevision);EnableSourceControlManagerQueries=false" />
+    <Content Include="../../assets/spherebag-icon.png" CopyToOutputDirectory="PreserveNewest" Link="spherebag-icon.png" />
+  </ItemGroup>
+  <Target Name="CheckKamiToolKitSource" BeforeTargets="PrepareForBuild;CollectPackageReferences"
+          Condition="!Exists('$(KamiToolKitProject)')">
+    <Error Text="The pinned KamiToolKit source is missing. Run scripts/build.ps1 to download it." />
+  </Target>
+</Project>

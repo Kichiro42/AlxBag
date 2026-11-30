@@ -8,7 +8,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $buildDirectory = Join-Path $repositoryRoot 'artifacts\build'
-$packageDirectory = Join-Path $repositoryRoot 'artifacts\AlxBag'
+# Retain the installed plugin ID and the existing dev-plugin path.
+$pluginInternalName = 'AlxBag'
+$packageDirectory = Join-Path $repositoryRoot "artifacts\$pluginInternalName"
 $archivePath = Join-Path $repositoryRoot 'artifacts\latest.zip'
 
 if (-not $DotnetPath) {
@@ -83,9 +85,9 @@ try {
         throw "This release targets Dalamud API 15, but the supplied Dalamud assembly is version $dalamudVersion. Use matching dependencies or migrate the plugin."
     }
 
-    $pluginProject = Join-Path $repositoryRoot 'src\AlxBag\AlxBag.csproj'
+    $pluginProject = Join-Path $repositoryRoot 'src\SphereBag\SphereBag.csproj'
     $kamiSource = Initialize-KamiToolKitSource -PluginProject $pluginProject
-    $testProject = Join-Path $repositoryRoot 'tests\AlxBag.Core.Tests\AlxBag.Core.Tests.csproj'
+    $testProject = Join-Path $repositoryRoot 'tests\SphereBag.Core.Tests\SphereBag.Core.Tests.csproj'
     Invoke-Dotnet -Arguments @('restore', $testProject)
     Invoke-Dotnet -Arguments @('run', '--project', $testProject, '--configuration', 'Release', '--no-restore')
     Invoke-Dotnet -Arguments @('restore', $pluginProject, '--maxcpucount:1')
@@ -93,21 +95,21 @@ try {
 
     # Include the plugin's private dependencies. Dalamud supplies its own assemblies.
     $manifestCandidates = @(
-        (Join-Path $buildDirectory 'AlxBag.json'),
-        (Join-Path $buildDirectory 'AlxBag\AlxBag.json')
+        (Join-Path $buildDirectory "$pluginInternalName.json"),
+        (Join-Path $buildDirectory "$pluginInternalName\$pluginInternalName.json")
     )
     $manifestPath = $manifestCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
     if (-not $manifestPath) {
-        throw 'The build did not generate AlxBag.json. Check the Dalamud SDK packaging output.'
+        throw "The build did not generate $pluginInternalName.json. Check the Dalamud SDK packaging output."
     }
     $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($manifest.InternalName -ne 'AlxBag' -or [int] $manifest.DalamudApiLevel -ne 15) {
-        throw 'The generated manifest must describe AlxBag for Dalamud API 15.'
+    if ($manifest.Name -cne 'SphereBag' -or $manifest.InternalName -cne $pluginInternalName -or [int] $manifest.DalamudApiLevel -ne 15) {
+        throw 'The generated manifest must describe SphereBag for Dalamud API 15.'
     }
     New-Item -ItemType Directory -Path $packageDirectory -Force | Out-Null
     $packageFiles = @()
     # Update dependencies first; the main DLL is the development-plugin reload trigger.
-    foreach ($fileName in @('AlxBag.Core.dll', 'KamiToolKit.dll', 'SixLabors.ImageSharp.dll')) {
+    foreach ($fileName in @('SphereBag.Core.dll', 'KamiToolKit.dll', 'SixLabors.ImageSharp.dll')) {
         $sourceFile = Join-Path $buildDirectory $fileName
         if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) {
             throw "Required build output is missing: $sourceFile"
@@ -134,20 +136,20 @@ try {
         Copy-Item -LiteralPath $dependencyLicenses[$name] -Destination $targetLicense -Force
         $packageFiles += $targetLicense
     }
-    $targetManifest = Join-Path $packageDirectory 'AlxBag.json'
+    $targetManifest = Join-Path $packageDirectory "$pluginInternalName.json"
     Copy-Item -LiteralPath $manifestPath -Destination $targetManifest -Force
     $packageFiles += $targetManifest
-    $dependencyManifest = Join-Path $buildDirectory 'AlxBag.deps.json'
+    $dependencyManifest = Join-Path $buildDirectory "$pluginInternalName.deps.json"
     if (Test-Path -LiteralPath $dependencyManifest -PathType Leaf) {
-        $targetDependencies = Join-Path $packageDirectory 'AlxBag.deps.json'
+        $targetDependencies = Join-Path $packageDirectory "$pluginInternalName.deps.json"
         Copy-Item -LiteralPath $dependencyManifest -Destination $targetDependencies -Force
         $packageFiles += $targetDependencies
     }
-    $mainAssembly = Join-Path $buildDirectory 'AlxBag.dll'
+    $mainAssembly = Join-Path $buildDirectory "$pluginInternalName.dll"
     if (-not (Test-Path -LiteralPath $mainAssembly -PathType Leaf)) {
         throw "Required build output is missing: $mainAssembly"
     }
-    $targetAssembly = Join-Path $packageDirectory 'AlxBag.dll'
+    $targetAssembly = Join-Path $packageDirectory "$pluginInternalName.dll"
     $packageFiles += $mainAssembly
     foreach ($fileName in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
         $sourceFile = Join-Path $repositoryRoot $fileName
@@ -155,18 +157,18 @@ try {
         Copy-Item -LiteralPath $sourceFile -Destination $targetFile -Force
         $packageFiles += $targetFile
     }
-    $iconSource = Join-Path $repositoryRoot 'assets\alxbag-icon.png'
+    $iconSource = Join-Path $repositoryRoot 'assets\spherebag-icon.png'
     if (Test-Path -LiteralPath $iconSource -PathType Leaf) {
-        $targetIcon = Join-Path $packageDirectory 'alxbag-icon.png'
+        $targetIcon = Join-Path $packageDirectory 'spherebag-icon.png'
         Copy-Item -LiteralPath $iconSource -Destination $targetIcon -Force
         $packageFiles += $targetIcon
-        Copy-Item -LiteralPath $iconSource -Destination (Join-Path $buildDirectory 'alxbag-icon.png') -Force
+        Copy-Item -LiteralPath $iconSource -Destination (Join-Path $buildDirectory 'spherebag-icon.png') -Force
     }
     Compress-Archive -LiteralPath $packageFiles -DestinationPath $archivePath -Force
 
     # Copy the DLL after packaging so the archiver cannot lock the DLL Dalamud reloads.
     Copy-Item -LiteralPath $mainAssembly -Destination $targetAssembly -Force
-    Write-Host "Plugin: $(Join-Path $packageDirectory 'AlxBag.dll')"
+    Write-Host "Plugin: $targetAssembly"
     Write-Host "Paket:  $archivePath"
     Write-Host "Version: $($manifest.AssemblyVersion), Dalamud API $($manifest.DalamudApiLevel)"
 } finally {

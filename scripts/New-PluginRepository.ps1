@@ -5,12 +5,14 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^\d+\.\d+\.\d+\.\d+$')]
     [string] $Version,
-    [string] $ManifestPath = (Join-Path $PSScriptRoot '..\artifacts\AlxBag\AlxBag.json'),
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\artifacts\repo.json')
+    [string] $ManifestPath,
+    [string] $OutputPath
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if (-not $ManifestPath) { $ManifestPath = Join-Path $PSScriptRoot '..\artifacts\AlxBag\AlxBag.json' }
+if (-not $OutputPath) { $OutputPath = Join-Path $PSScriptRoot '..\artifacts\repo.json' }
 $releaseUri = $null
 if (-not [Uri]::TryCreate($ReleaseZipUrl, [UriKind]::Absolute, [ref] $releaseUri) -or
     $releaseUri.Scheme -ne 'https' -or $releaseUri.IsLoopback -or
@@ -38,8 +40,8 @@ if ([Net.IPAddress]::TryParse($releaseHost, [ref] $literalAddress)) {
 }
 
 $manifest = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($manifest.InternalName -ne 'AlxBag' -or [int] $manifest.DalamudApiLevel -ne 15) {
-    throw 'ManifestPath must point to the generated AlxBag manifest for Dalamud API 15.'
+if ($manifest.InternalName -cne 'AlxBag' -or [int] $manifest.DalamudApiLevel -ne 15) {
+    throw 'ManifestPath must point to the generated SphereBag manifest for Dalamud API 15.'
 }
 if ($manifest.AssemblyVersion -ne $Version) {
     throw "Requested version $Version differs from the built manifest version $($manifest.AssemblyVersion). Build the matching release first."

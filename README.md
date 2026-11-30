@@ -1,8 +1,10 @@
-# AlxBag
+# SphereBag
 
-AlxBag is a native, categorized inventory for **Final Fantasy XIV** on XIVLauncher / Dalamud. The current development build targets Windows x64, Dalamud API 15 and .NET 10.
+SphereBag is a native, categorized inventory for **Final Fantasy XIV** on XIVLauncher / Dalamud. The current development build targets Windows x64, Dalamud API 15 and .NET 10.
 
-Open the inventory with `/alxbag` and settings with `/alxbag config`. This README describes the development build. The custom repository installs the published version listed in [pluginmaster.json](pluginmaster.json).
+Open the inventory with `/spherebag` and settings with `/spherebag config`. This README describes the development build. The custom repository installs the published version listed in [pluginmaster.json](pluginmaster.json).
+
+Existing installations retain their settings and window positions. Existing custom-repository URLs and the `/alxbag` command continue to work. Dalamud uses the existing internal ID, so the plugin DLL and manifest retain their original filenames.
 
 ## Inventory, Retainer and Saddlebag
 
@@ -10,7 +12,7 @@ Open the inventory with `/alxbag` and settings with `/alxbag config`. This READM
 - **Independent views.** Each window saves its own sort field, Asc/Desc direction, item layout and Main/Compact selection per profile. Main view has a category sidebar. Compact view uses dropdowns for navigation. Both support Grid, Icon grid, List and Icon list.
 - **Categories and search.** Rename or disable automatic categories, create custom categories with search rules, and organize items with favorites and manual assignments. Retainers can use separate categories and rules. Recent Items is a category and can also be searched with `new`.
 - **Native item controls.** Use the game's context menu, drag supported items to a hotbar or between supported slots, and see occupied slots and free slots in separate scroll areas.
-- **Window behavior.** Configure automatic opening and whether each corresponding FFXIV window is hidden. AlxBag remembers window positions and saves sizes per profile.
+- **Window behavior.** Configure automatic opening and whether each corresponding FFXIV window is hidden. SphereBag remembers window positions and saves sizes per profile.
 
 ## Currency footer
 
@@ -18,7 +20,9 @@ In **Settings → Currency**, open **Browse currencies** to search for currencie
 
 ## Layout examples
 
-![Collage of AlxBag inventory layouts, currency settings, Retainer and Saddlebag](assets/alxbag-inventory-views-collage.jpg)
+These screenshots show the same layouts under the previous window titles.
+
+![Collage of SphereBag inventory layouts, currency settings, Retainer and Saddlebag](assets/spherebag-inventory-views-collage.jpg)
 
 | View | What it shows |
 | --- | --- |
@@ -49,27 +53,27 @@ The script downloads and verifies the pinned KamiToolKit source on the first bui
 | File | Purpose |
 | --- | --- |
 | `artifacts\AlxBag\AlxBag.dll` | Load locally in Dalamud |
-| `artifacts\AlxBag\AlxBag.Core.dll` | Plugin dependency |
+| `artifacts\AlxBag\SphereBag.Core.dll` | Plugin dependency |
 | `artifacts\AlxBag\AlxBag.json` | Generated plugin manifest |
 | `artifacts\latest.zip` | Distributable plugin package |
 
 Dalamud supplies its platform libraries. The build workflow stores its package as an artifact, and the separate release workflow publishes the package for a release tag.
 
-Open the project folder in VS Code to load `AlxBag.slnx`. The workspace uses the standalone C# project system. If the Problems tab reports missing `AlxBag.Core` types while the solution builds, reload the workspace so the editor can reopen the solution with that setting.
+Open the project folder in VS Code to load `SphereBag.slnx`. The workspace uses the standalone C# project system. If the Problems tab reports missing `SphereBag.Core` types while the solution builds, reload the workspace so the editor can reopen the solution with that setting.
 
 ## Install in XIVLauncher / Dalamud
 
-### Install through the AlxBag custom repository
+### Install through the SphereBag custom repository
 
-AlxBag can be installed through Dalamud's custom plugin repository system:
+SphereBag can be installed through Dalamud's custom plugin repository system:
 
 1. Open `/xlsettings` in game.
 2. Open the **Experimental** tab.
 3. Add this repository URL under **Custom Plugin Repositories**:
 
-   `https://raw.githubusercontent.com/Kichiro42/AlxBag/main/pluginmaster.json`
+   `https://raw.githubusercontent.com/Kichiro42/SphereBag/main/pluginmaster.json`
 
-4. Save the settings and install **AlxBag** from the plugin installer.
+4. Save the settings and install **SphereBag** from the plugin installer.
 
 The repository must be publicly accessible for Dalamud to download the manifest and release package.
 
@@ -77,11 +81,11 @@ The repository must be publicly accessible for Dalamud to download the manifest 
 
 1. Start FFXIV through XIVLauncher with Dalamud enabled.
 2. Open `/xlsettings` and add the full path to `artifacts\AlxBag\AlxBag.dll` under **Experimental → Dev Plugin Locations**.
-3. Save the settings and enable AlxBag under `/xlplugins` in the development plugins list.
+3. Save the settings and enable SphereBag under `/xlplugins` in the development plugins list.
 4. Keep the DLL and the other package files in the same directory.
-5. Open the inventory with `/alxbag`.
+5. Open the inventory with `/spherebag`.
 
-The **Enabled** checkbox next to a development path only enables DLL discovery. AlxBag must also be enabled in the plugin installer. If `/alxbag` is unknown, open `/xlplugins`, find **AlxBag**, and enable it.
+The **Enabled** checkbox next to a development path only enables DLL discovery. SphereBag must also be enabled in the plugin installer. If `/spherebag` is unknown, open `/xlplugins`, find **SphereBag**, and enable it.
 
 See the [Dalamud documentation for loading custom plugins](https://dalamud.dev/faq/getting-started/) for details. After a Dalamud API change, the plugin must be adapted and rebuilt for the new version.
 
@@ -89,15 +93,15 @@ See the [Dalamud documentation for loading custom plugins](https://dalamud.dev/f
 
 | Command | Action |
 | --- | --- |
-| `/alxbag` | Open or close the native inventory |
-| `/alxbag config` | Open settings and custom categories |
-| `/alxbag native-retainer` | Toggle the Retainer view during a Retainer inventory session |
-| `/alxbag native-saddlebag` | Toggle the Saddlebag view during a Saddlebag session |
-| `/alxbag refresh` | Reload inventory data |
-| `/alxbag help` | Show quick help |
-| `/alxbag dragdebug` | Log visible inventory slots and game ordering to `/xllog` |
-| `/alxbag native` | Alias for `/alxbag` |
-| `/alxbag hq ilvl:>=600` | Open the native inventory and apply the search query |
+| `/spherebag` | Open or close the native inventory |
+| `/spherebag config` | Open settings and custom categories |
+| `/spherebag native-retainer` | Toggle the Retainer view during a Retainer inventory session |
+| `/spherebag native-saddlebag` | Toggle the Saddlebag view during a Saddlebag session |
+| `/spherebag refresh` | Reload inventory data |
+| `/spherebag help` | Show quick help |
+| `/spherebag dragdebug` | Log visible inventory slots and game ordering to `/xllog` |
+| `/spherebag native` | Alias for `/spherebag` |
+| `/spherebag hq ilvl:>=600` | Open the native inventory and apply the search query |
 
 Right-click opens the native FFXIV context menu, double-click uses a usable item, normal drag starts a native game drag, and Ctrl+right-click edits favorites and categories.
 
@@ -117,40 +121,40 @@ Multiple search terms are combined with **AND**. Use quotes for phrases and pref
 
 ## Plugin repository distribution
 
-The normal Dalamud installer requires a publicly reachable ZIP and a separately hosted JSON repository file. AlxBag provides this repository metadata in [`pluginmaster.json`](pluginmaster.json).
+The normal Dalamud installer requires a publicly reachable ZIP and a separately hosted JSON repository file. SphereBag provides this repository metadata in [`pluginmaster.json`](pluginmaster.json).
 
 1. Publish `artifacts\latest.zip` as a release asset or on an HTTPS host.
 2. Generate the repository file using the direct download URL:
 
 ```powershell
 $releaseUrl = Read-Host 'Direct HTTPS download URL for latest.zip'
-$releaseVersion = Read-Host 'Version from the packaged AlxBag manifest'
+$releaseVersion = Read-Host 'Version from the packaged SphereBag manifest'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\New-PluginRepository.ps1 -ReleaseZipUrl $releaseUrl -Version $releaseVersion
 ```
 
 3. Publish `artifacts\repo.json` over HTTPS as well.
-4. Add the public JSON URL under `/xlsettings → Experimental → Custom Plugin Repositories`, then install AlxBag through `/xlplugins`.
+4. Add the public JSON URL under `/xlsettings → Experimental → Custom Plugin Repositories`, then install SphereBag through `/xlplugins`.
 
 See the [Dalamud manifest and packaging documentation](https://github.com/goatcorp/DalamudPackager). This plugin is prepared for personal testing and a third-party repository; official repository submission is outside this project.
 
 ## Limitations and testing
 
-AlxBag reads live inventory data. Retainer and Saddlebag contents are available once the game has loaded them. Currencies are displayed in the footer. Currency, crystal and key-item containers are outside the categorized item view.
+SphereBag reads live inventory data. Retainer and Saddlebag contents are available once the game has loaded them. Currencies are displayed in the footer. Currency, crystal and key-item containers are outside the categorized item view.
 
 Use the [in-game test plan](docs/IN_GAME_TESTS.md) to verify UI behavior, item transfers and hotbar drops in FFXIV.
 
 User preferences are stored through Dalamud's plugin configuration. Automatic categories use category IDs from game data; unknown categories fall back to **Other**.
 
-AlxBag source code is Copyright (c) AlxBag contributors and is licensed under the [GNU Affero General Public License v3.0 only](LICENSE). Earlier releases published under MIT remain available under that license. The bundled KamiToolKit revision is included under the MIT License. The source repository and each matching release tag provide AlxBag's corresponding source and build scripts. AlxBag runs locally as a Dalamud plugin. [Earlier MIT license](LICENSE-MIT) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+SphereBag source code is Copyright (c) SphereBag contributors and is licensed under the [GNU Affero General Public License v3.0 only](LICENSE). Earlier releases published under MIT remain available under that license. The bundled KamiToolKit revision is included under the MIT License. The source repository and each matching release tag provide SphereBag's corresponding source and build scripts. SphereBag runs locally as a Dalamud plugin. [Earlier MIT license](LICENSE-MIT) · [Third-party notices](THIRD-PARTY-NOTICES.md)
 
 ## Acknowledgements
 
-AlxBag’s native inventory design was inspired by AetherBags by Zeffuro and contributors. Its native UI is built with KamiToolKit by MidoriKami. [AetherBags](https://github.com/Zeffuro/AetherBags) · [KamiToolKit](https://github.com/MidoriKami/KamiToolKit)
+SphereBag’s native inventory design was inspired by AetherBags by Zeffuro and contributors. Its native UI is built with KamiToolKit by MidoriKami. [AetherBags](https://github.com/Zeffuro/AetherBags) · [KamiToolKit](https://github.com/MidoriKami/KamiToolKit)
 
 ## Disclaimer
 
-AlxBag is an unofficial, fan-made plugin for **FINAL FANTASY XIV**. It is not affiliated with, endorsed, sponsored, or approved by Square Enix, XIVLauncher, or Dalamud.
+SphereBag is an unofficial, fan-made plugin for **FINAL FANTASY XIV**. It is not affiliated with, endorsed, sponsored, or approved by Square Enix, XIVLauncher, or Dalamud.
 
-AlxBag is distributed through a third-party Dalamud custom repository. Support is provided by the AlxBag project through [GitHub Issues](https://github.com/Kichiro42/AlxBag/issues); the Dalamud team does not provide support or security review for this plugin. This project was created with the assistance of AI tools.
+SphereBag is distributed through a third-party Dalamud custom repository. Support is provided by the SphereBag project through [GitHub Issues](https://github.com/Kichiro42/SphereBag/issues); the Dalamud team does not provide support or security review for this plugin. This project was created with the assistance of AI tools.
 
 FINAL FANTASY XIV and related names are trademarks of Square Enix Holdings Co., Ltd. Screenshots may contain FINAL FANTASY XIV game assets owned by Square Enix.
