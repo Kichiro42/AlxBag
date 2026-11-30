@@ -13,6 +13,11 @@ internal static class ProjectInfo
 
     public static readonly (string Version, string Date, string[] Changes)[] Changelog =
     [
+        ("2.1.0.0", "2026-12-01", [
+            "Added a Recent Items section with a green highlight and controls to clear a bag or an individual item.",
+            "Added separate window and item layout controls for Inventory, Retainer, and Saddlebag in General settings.",
+            "Kept the main Inventory open when switching from the Saddlebag to a Retainer.",
+        ]),
         ("2.0.0.1", "2026-11-30", [
             "Completed the switch to SphereBag with a new Dalamud plugin ID and separate settings.",
             "Open Inventory with /spherebag and Settings with /spherebag config.",
