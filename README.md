@@ -20,9 +20,9 @@ In **Settings → Currency**, open **Browse currencies** to search for currencie
 
 ## Layout examples
 
-These screenshots show the same layouts under the previous window titles.
+The collage shows Main and Compact layouts, currency settings, Retainer and Saddlebag. In the first panel, **Recent Items** appears above the regular categories in Main view with the List layout. The newly acquired item glows green, and the **Clear recent** button clears the markings for the Inventory window. The older screenshots show the previous window titles.
 
-![Collage of SphereBag inventory layouts, currency settings, Retainer and Saddlebag](assets/spherebag-inventory-views-collage.jpg)
+![SphereBag collage showing a green Recent Items glow and Clear recent in Main List, plus other inventory layouts, currency settings, Retainer and Saddlebag](assets/spherebag-inventory-views-collage.jpg)
 
 | View | What it shows |
 | --- | --- |
@@ -32,7 +32,7 @@ These screenshots show the same layouts under the previous window titles.
 | Compact + Icon list | Dropdown navigation and one column of categories with wrapping icon rows |
 | Main + List | Category sidebar and one column of detailed item rows |
 
-Full-size screenshots: [Main Grid](assets/inventory-main-grid.png), [Main Icon grid](assets/inventory-main-icon-grid.png), [Compact Icon grid](assets/inventory-compact-icon-grid.png), [Compact Icon list](assets/inventory-compact-icon-list.png), [Currency Settings and Main List](assets/currency-settings-and-inventory-main-list.png), and [Retainer and Saddlebag](assets/retainer-compact-and-saddlebag-main-icon-grid.png).
+Full-size screenshots include [Main List with Recent Items](assets/inventory-main-list-recent-items.png), [Main Grid](assets/inventory-main-grid.png), [Main Icon grid](assets/inventory-main-icon-grid.png), [Compact Icon grid](assets/inventory-compact-icon-grid.png), [Compact Icon list](assets/inventory-compact-icon-list.png), [Currency Settings and Main List](assets/currency-settings-and-inventory-main-list.png), and [Retainer and Saddlebag](assets/retainer-compact-and-saddlebag-main-icon-grid.png).
 
 ## Build locally
 
@@ -145,11 +145,17 @@ Use the [in-game test plan](docs/IN_GAME_TESTS.md) to verify UI behavior, item t
 
 User preferences are stored through Dalamud's plugin configuration. Automatic categories use category IDs from game data; unknown categories fall back to **Other**.
 
-SphereBag source code is Copyright (c) SphereBag contributors and is licensed under the [GNU Affero General Public License v3.0 only](LICENSE). Earlier releases published under MIT remain available under that license. The bundled KamiToolKit revision is included under the MIT License. The source repository and each matching release tag provide SphereBag's corresponding source and build scripts. SphereBag runs locally as a Dalamud plugin. [Earlier MIT license](LICENSE-MIT) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+SphereBag source code is Copyright (c) SphereBag contributors and is licensed under the [GNU Affero General Public License v3.0 only](LICENSE). The source repository and each matching release tag provide SphereBag's corresponding source and build scripts. SphereBag runs locally as a Dalamud plugin.
+
+Earlier releases published under MIT remain available under their original license. See the [MIT license text with the current project name](LICENSE-MIT) and the [original notice from release v1.0.1.0](https://github.com/Kichiro42/SphereBag/blob/v1.0.1.0/LICENSE).
+
+The bundled KamiToolKit revision is licensed under MIT. See the [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Acknowledgements
 
 SphereBag’s native inventory design was inspired by AetherBags by Zeffuro and contributors. Its native UI is built with KamiToolKit by MidoriKami. [AetherBags](https://github.com/Zeffuro/AetherBags) · [KamiToolKit](https://github.com/MidoriKami/KamiToolKit)
+
+Ellesmere's standalone bags addon for World of Warcraft helped inspire SphereBag's categorie section. [EllesmereUI: Standalone Bags](https://www.curseforge.com/wow/addons/eui-bags)
 
 ## Disclaimer
 

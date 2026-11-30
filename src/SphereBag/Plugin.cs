@@ -218,6 +218,7 @@ public sealed partial class Plugin : IDalamudPlugin
                 return;
             }
 
+            saddlebagInventoryHandoff.Cancel();
             nativeBagAutoOpenPending = false;
             nativeBagOpenedWithGameInventory = false;
             nativeBagOpenedWithRetainer = false;
@@ -320,6 +321,7 @@ public sealed partial class Plugin : IDalamudPlugin
             UpdateNativeArmouryWindow();
             UpdateNativeEquippedWindow();
             UpdateRedirectedBag();
+            UpdatePendingSaddlebagInventoryClose();
             UpdateNativeBagWindow();
             UpdateDefaultInventoryVisibility();
         }
@@ -520,6 +522,7 @@ public sealed partial class Plugin : IDalamudPlugin
             return;
 
         var saddlebagOpen = IsSaddlebagSessionOpen;
+        var now = Environment.TickCount64;
         if (saddlebagOpen && !wasSaddlebagOpen) storageBagDismissal.StorageOpened(InventorySource.Saddlebag);
         var follow = saddlebagOpen && Configuration.Settings.AutoOpenSaddlebag;
         if (follow && !wasFollowingSaddlebag)
@@ -538,14 +541,7 @@ public sealed partial class Plugin : IDalamudPlugin
             nativeSaddlebagOpenedAutomatically = false;
             nativeSaddlebagAutoOpenPending = false;
             if (nativeBagOpenedWithSaddlebag)
-            {
-                var bagWindow = nativeInventory;
-                Framework.RunOnTick(() =>
-                {
-                    if (!disposing && (!IsSaddlebagSessionOpen || !Configuration.Settings.AutoOpenSaddlebag))
-                        CloseNativeBagAfterStorageSession(bagWindow);
-                }, delayTicks: 1);
-            }
+                saddlebagInventoryHandoff.RequestOwnedClose(now);
             nativeBagOpenedWithSaddlebag = false;
         }
         wasSaddlebagOpen = saddlebagOpen;
