@@ -4,14 +4,14 @@
     "Name": "SphereBag",
     "Punchline": "Your inventory, automatically organized into categories.",
     "Description": "Categorized inventory, Retainer and Saddlebag windows with independent layouts, custom category rules, and a configurable currency footer.",
-    "Changelog": "- SphereBag now has its own Dalamud plugin ID and starts with fresh settings\n- Use /spherebag to open Inventory and /spherebag config to configure it",
+    "Changelog": "- Recent Items now has its own section, a green highlight, and clearing controls for each bag and individual items.\n- Set the layout of Inventory, Retainer and Saddlebag separately in General settings.\n- The main Inventory stays open when switching from Saddlebag to a Retainer.",
     "IsHide": false,
     "InternalName": "SphereBag",
-    "AssemblyVersion": "2.0.0.1",
+    "AssemblyVersion": "2.1.0.0",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
-    "DownloadLinkInstall": "https://github.com/Kichiro42/SphereBag/releases/download/v2.0.0.1/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Kichiro42/SphereBag/releases/download/v2.0.0.1/latest.zip",
+    "DownloadLinkInstall": "https://github.com/Kichiro42/SphereBag/releases/download/v2.1.0.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Kichiro42/SphereBag/releases/download/v2.1.0.0/latest.zip",
     "RepoUrl": "https://github.com/Kichiro42/SphereBag",
     "IconUrl": "https://raw.githubusercontent.com/Kichiro42/SphereBag/main/assets/spherebag-icon.png"
   }
