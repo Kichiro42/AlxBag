@@ -1,7 +1,7 @@
 [
   {
-    "Author": "AlxBag contributors",
-    "Name": "AlxBag",
+    "Author": "SphereBag contributors",
+    "Name": "SphereBag",
     "Punchline": "Your inventory, automatically organized into categories.",
     "Description": "Categorized inventory, Retainer and Saddlebag windows with independent layouts, custom category rules, and a configurable currency footer.",
     "Changelog": "- Rebuilt Inventory, Retainer, Saddlebag, and Settings with FFXIV UI components\n- Added independent sorting and views, native item interactions, and configurable game-window replacement\n- Added a currency browser and an ordered currency footer for Inventory",
@@ -10,9 +10,9 @@
     "AssemblyVersion": "2.0.0.0",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
-    "DownloadLinkInstall": "https://github.com/Kichiro42/AlxBag/releases/download/v2.0.0.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Kichiro42/AlxBag/releases/download/v2.0.0.0/latest.zip",
-    "RepoUrl": "https://github.com/Kichiro42/AlxBag",
-    "IconUrl": "https://raw.githubusercontent.com/Kichiro42/AlxBag/main/assets/alxbag-icon.png"
+    "DownloadLinkInstall": "https://github.com/Kichiro42/SphereBag/releases/download/v2.0.0.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Kichiro42/SphereBag/releases/download/v2.0.0.0/latest.zip",
+    "RepoUrl": "https://github.com/Kichiro42/SphereBag",
+    "IconUrl": "https://raw.githubusercontent.com/Kichiro42/SphereBag/main/assets/spherebag-icon.png"
   }
 ]

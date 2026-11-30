@@ -1,4 +1,14 @@
-# AlxBag Changelog
+# SphereBag Changelog
+
+## Unreleased
+
+- Renamed the plugin and GitHub project to SphereBag and added the `/spherebag` command.
+- Kept the existing Dalamud installation, saved settings, window positions, and legacy command compatible.
+
+## 2.0.0.0 - 2026-11-30
+
+- Rebuilt Inventory, Retainer, Saddlebag, and Settings with native game components.
+- Added independent views and sorting, configurable window replacement, and a currency browser and footer.
 
 ## 1.0.1.0 - 2026-11-28
 
@@ -6,14 +16,14 @@
 
 ## 1.0.0.0 - 2026-11-28
 
-- First stable release of AlxBag.
+- First stable release of SphereBag.
 - Added independent profiles, Retainer inventory views, multiple layouts and native inventory interactions.
-- Included the AlxBag icon in the distributable plugin package.
+- Included the SphereBag icon in the distributable plugin package.
 - Refined Retainer window detection and documented native window behavior.
 
 ## 0.1.12.1 - 2026-11-28
 
-- Added the AlxBag icon to the Dalamud plugin browser and About page.
+- Added the SphereBag icon to the Dalamud plugin browser and About page.
 - Added a visible Ko-fi support link to the project documentation.
 
 ## 0.1.12.0 - 2026-11-28
@@ -24,7 +34,7 @@
 - Added resizable category sidebars and improved inventory organization.
 - Added Ko-fi support link and project information.
 - Added isolated profiles for layout, categories, rules, favorites, pinned/recent items and Retainer settings.
-- Added the AlxBag project icon to the About page and Dalamud plugin manifest.
+- Added the SphereBag project icon to the About page and Dalamud plugin manifest.
 
 ## 0.1.11.0 - 2026-11-28
 
@@ -33,4 +43,4 @@
 
 ## Changelog maintenance
 
-Every future user-visible change must add an entry to CHANGELOG.md and src/AlxBag/ProjectInfo.cs before a release is built.
+Every future user-visible change must add an entry to CHANGELOG.md and src/SphereBag/ProjectInfo.cs before a release is built.

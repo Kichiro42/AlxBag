@@ -1,8 +1,8 @@
-# AlxBag Feature Plan Based on EUIStandaloneBags
+# SphereBag Feature Plan Based on EUIStandaloneBags
 
-This document records features found in EUIStandaloneBags v9.8.8 that may be useful for AlxBag. It is a planning document only; no feature in this list is implied to be approved for implementation.
+This document records features found in EUIStandaloneBags v9.8.8 that may be useful for SphereBag. It is a planning document only; no feature in this list is implied to be approved for implementation.
 
-Current decision: AlxBag will not implement a separate Junk system. Users should create and maintain Junk categories through the existing custom-category and rule system.
+Current decision: SphereBag will not implement a separate Junk system. Users should create and maintain Junk categories through the existing custom-category and rule system.
 
 ## Recommended implementation order
 
@@ -249,11 +249,11 @@ Consider separate settings pages for:
 - Visibility.
 - Quick Actions.
 
-This will keep the settings window manageable as AlxBag grows.
+This will keep the settings window manageable as SphereBag grows.
 
 ## Design constraints for future work
 
-- AlxBag remains fully English.
+- SphereBag remains fully English.
 - Do not change existing view semantics without explicit approval.
 - Grid and Grid mini continue using Largest Category as Anchor where currently configured.
 - List and List mini category-sidebar sorting must remain independent from item sorting.

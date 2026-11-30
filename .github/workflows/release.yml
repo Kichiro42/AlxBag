@@ -13,7 +13,7 @@ on:
       title:
         description: 'Release title'
         required: true
-        default: 'AlxBag release'
+        default: 'SphereBag release'
         type: string
 
 permissions:
@@ -31,8 +31,8 @@ jobs:
       - name: Download Dalamud release dependencies
         shell: pwsh
         run: |
-          $dependencyDirectory = Join-Path $env:RUNNER_TEMP 'alxbag-dalamud'
-          $archive = Join-Path $env:RUNNER_TEMP 'alxbag-dalamud.zip'
+          $dependencyDirectory = Join-Path $env:RUNNER_TEMP 'spherebag-dalamud'
+          $archive = Join-Path $env:RUNNER_TEMP 'spherebag-dalamud.zip'
           Invoke-WebRequest -Uri 'https://goatcorp.github.io/dalamud-distrib/latest.zip' -OutFile $archive
           Expand-Archive -LiteralPath $archive -DestinationPath $dependencyDirectory -Force
           "DALAMUD_HOME=$dependencyDirectory" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
@@ -43,6 +43,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          name: ${{ github.event_name == 'workflow_dispatch' && inputs.title || format('AlxBag {0}', github.ref_name) }}
+          name: ${{ github.event_name == 'workflow_dispatch' && inputs.title || format('SphereBag {0}', github.ref_name) }}
           generate_release_notes: true
           files: artifacts/latest.zip
