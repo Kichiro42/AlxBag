@@ -1,56 +1,34 @@
 # AlxBag
 
-A categorized inventory view for **XIVLauncher / Dalamud**. This version targets Windows x64, **Dalamud API 15**, and .NET 10.
+AlxBag is a native, categorized inventory for **Final Fantasy XIV** on XIVLauncher / Dalamud. The current development build targets Windows x64, Dalamud API 15 and .NET 10.
 
-AlxBag displays items in one categorized bag. Custom categories, search rules, and favorites control the presentation. Categorization changes the AlxBag view only; it never moves items between actual in-game slots.
+Open the inventory with `/alxbag` and settings with `/alxbag config`. This README describes the development build. The custom repository installs the published version listed in [pluginmaster.json](pluginmaster.json).
 
-## Features
+## Inventory, Retainer and Saddlebag
 
-- Live inventory overview with optional armory, equipped gear, and loaded Chocobo Saddlebag sources.
-- Persistent free and occupied slot counts, independent of search filters and categories.
-- Empty slot fields grouped by storage source; filtered items are not counted as free slots.
-- Automatic categories based on game data, including gear, materials, consumables, materia, and dyes.
-- Grid or list view, adjustable icon size, and sorting by name, quantity, or item level.
-- Stacked items grouped with total quantity and original slot information. HQ/NQ, gear, and collectibles remain separate where required.
-- Favorites, manual category assignment, custom categories, and search rules.
-- Search by name and category, with quality, source, and item-level filters.
-- New-item markers, resettable from the UI or with `/alxbag clearnew`.
-- Optional automatic opening alongside the normal inventory window.
+- **Three windows.** The main inventory can show bags, Armoury Chest, equipped gear and loaded storage sources. Dedicated Retainer and Saddlebag windows provide their own views. The Saddlebag window can show normal and Premium storage together or individually.
+- **Independent views.** Each window saves its own sort field, Asc/Desc direction, item layout and Main/Compact selection per profile. Main view has a category sidebar. Compact view uses dropdowns for navigation. Both support Grid, Icon grid, List and Icon list.
+- **Categories and search.** Rename or disable automatic categories, create custom categories with search rules, and organize items with favorites and manual assignments. Retainers can use separate categories and rules. Recent Items is a category and can also be searched with `new`.
+- **Native item controls.** Use the game's context menu, drag supported items to a hotbar or between supported slots, and see occupied slots and free slots in separate scroll areas.
+- **Window behavior.** Configure automatic opening and whether each corresponding FFXIV window is hidden. AlxBag remembers window positions and saves sizes per profile.
 
-## Preview
+## Currency footer
 
-AlxBag supports multiple layouts for both the normal inventory and Retainer windows.
+In **Settings → Currency**, open **Browse currencies** to search for currencies and add or remove them. Use **Selected** to change their order. The main inventory shows them in that order and wraps the list at narrower widths. Amounts, caps and weekly progress are shown where available. Retainer and Saddlebag display their own slot counts.
 
-### Normal inventory
+## Layout examples
 
-<table>
-  <tr>
-    <td align="center"><strong>Grid mini</strong><br><img src="assets/inventory-grid-mini.png" alt="AlxBag inventory Grid mini" width="85%"></td>
-    <td align="center"><strong>List</strong><br><img src="assets/inventory-list.png" alt="AlxBag inventory List" width="85%"></td>
-  </tr>
-</table>
+![Collage of AlxBag inventory layouts, currency settings, Retainer and Saddlebag](assets/alxbag-inventory-views-collage.jpg)
 
-### Compact view
+| View | What it shows |
+| --- | --- |
+| Main + Grid | Category sidebar and multiple columns with item names and details |
+| Main + Icon grid | Category sidebar and multiple columns with item icons |
+| Compact + Icon grid | Dropdown navigation and multiple columns with item icons |
+| Compact + Icon list | Dropdown navigation and one column of categories with wrapping icon rows |
+| Main + List | Category sidebar and one column of detailed item rows |
 
-<table>
-  <tr>
-    <td align="center"><strong>Grid mini</strong><br><img src="assets/compact-grid-mini.png" alt="AlxBag compact Grid mini" width="85%"></td>
-    <td align="center"><strong>Grid</strong><br><img src="assets/compact-list.png" alt="AlxBag compact List" width="85%"></td>
-  </tr>
-</table>
-
-### Retainer window
-
-<table>
-  <tr>
-    <td align="center"><strong>Grid mini</strong><br><img src="assets/retainer-grid-mini.png" alt="AlxBag Retainer Grid mini" width="85%"></td>
-    <td align="center"><strong>List mini</strong><br><img src="assets/retainer-list-mini.png" alt="AlxBag Retainer List mini" width="85%"></td>
-  </tr>
-  <tr>
-    <td align="center"><strong>Grid</strong><br><img src="assets/retainer-list.png" alt="AlxBag Retainer List" width="85%"></td>
-    <td></td>
-  </tr>
-</table>
+Full-size screenshots: [Main Grid](assets/inventory-main-grid.png), [Main Icon grid](assets/inventory-main-icon-grid.png), [Compact Icon grid](assets/inventory-compact-icon-grid.png), [Compact Icon list](assets/inventory-compact-icon-list.png), [Currency Settings and Main List](assets/currency-settings-and-inventory-main-list.png), and [Retainer and Saddlebag](assets/retainer-compact-and-saddlebag-main-icon-grid.png).
 
 ## Build locally
 
@@ -66,7 +44,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 
 The script prefers an SDK under `.tools\dotnet`, otherwise it uses `dotnet` from `PATH`. It does not install software. The execution-policy override applies only to this PowerShell process.
 
-The script runs the core tests, builds the plugin, and creates:
+The script downloads and verifies the pinned KamiToolKit source on the first build. It runs the core tests, builds the plugin, and creates:
 
 | File | Purpose |
 | --- | --- |
@@ -75,7 +53,9 @@ The script runs the core tests, builds the plugin, and creates:
 | `artifacts\AlxBag\AlxBag.json` | Generated plugin manifest |
 | `artifacts\latest.zip` | Distributable plugin package |
 
-Dalamud-provided libraries are not bundled. The GitHub workflow builds the same package and stores it as a workflow artifact; it does not publish a release.
+Dalamud supplies its platform libraries. The build workflow stores its package as an artifact, and the separate release workflow publishes the package for a release tag.
+
+Open the project folder in VS Code to load `AlxBag.slnx`. The workspace uses the standalone C# project system. If the Problems tab reports missing `AlxBag.Core` types while the solution builds, reload the workspace so the editor can reopen the solution with that setting.
 
 ## Install in XIVLauncher / Dalamud
 
@@ -109,15 +89,17 @@ See the [Dalamud documentation for loading custom plugins](https://dalamud.dev/f
 
 | Command | Action |
 | --- | --- |
-| `/alxbag` | Open or close the window |
+| `/alxbag` | Open or close the native inventory |
 | `/alxbag config` | Open settings and custom categories |
+| `/alxbag native-retainer` | Toggle the Retainer view during a Retainer inventory session |
+| `/alxbag native-saddlebag` | Toggle the Saddlebag view during a Saddlebag session |
 | `/alxbag refresh` | Reload inventory data |
-| `/alxbag clearnew` | Clear new-item markers |
 | `/alxbag help` | Show quick help |
 | `/alxbag dragdebug` | Log visible inventory slots and game ordering to `/xllog` |
-| `/alxbag hq ilvl:>=600` | Open the window with a search query |
+| `/alxbag native` | Alias for `/alxbag` |
+| `/alxbag hq ilvl:>=600` | Open the native inventory and apply the search query |
 
-Right-click opens the native FFXIV context menu, double-click uses a usable item, normal drag starts a native game drag, Ctrl+right-click edits favorites and categories, and Ctrl+drag assigns an item type to a sidebar category.
+Right-click opens the native FFXIV context menu, double-click uses a usable item, normal drag starts a native game drag, and Ctrl+right-click edits favorites and categories.
 
 Multiple search terms are combined with **AND**. Use quotes for phrases and prefix a term with `-` to exclude it. Search names follow the language of your FFXIV game data.
 
@@ -131,7 +113,7 @@ Multiple search terms are combined with **AND**. Use quotes for phrases and pref
 | `ilvl:>=600`, `ilvl:<700` | Compare item level |
 | `name:"Sought Name"` | Partial item-name match |
 | `category:materials` | Automatic or game-data category |
-| `source:bags`, `source:armory`, `source:equipped`, `source:saddlebag` | Inventory source |
+| `source:bags`, `source:armory`, `source:equipped`, `source:saddlebag`, `source:premium`, `source:retainer` | Inventory source |
 
 ## Plugin repository distribution
 
@@ -142,7 +124,8 @@ The normal Dalamud installer requires a publicly reachable ZIP and a separately 
 
 ```powershell
 $releaseUrl = Read-Host 'Direct HTTPS download URL for latest.zip'
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\New-PluginRepository.ps1 -ReleaseZipUrl $releaseUrl -Version '0.1.7.0'
+$releaseVersion = Read-Host 'Version from the packaged AlxBag manifest'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\New-PluginRepository.ps1 -ReleaseZipUrl $releaseUrl -Version $releaseVersion
 ```
 
 3. Publish `artifacts\repo.json` over HTTPS as well.
@@ -152,15 +135,17 @@ See the [Dalamud manifest and packaging documentation](https://github.com/goatco
 
 ## Limitations and testing
 
-This is an early implementation. A successful build and passing core tests do not replace testing in a live FFXIV session. The manual test plan is in [docs/IN_GAME_TESTS.md](docs/IN_GAME_TESTS.md).
+AlxBag reads live inventory data. Retainer and Saddlebag contents are available once the game has loaded them. Currencies are displayed in the footer. Currency, crystal and key-item containers are outside the categorized item view.
 
-The plugin reads locally available inventory data. The four normal bags are supported; currency, crystal, and key-item containers are excluded. Saddlebag sources must have been loaded by the game. There is no persistent inventory database for retainers or logged-out characters.
-
-The original FFXIV inventory and Retainer bag windows remain open and visible. AlxBag can be positioned over them as an organized overlay. Retainer items can be inspected and managed through the right-click context menu, but direct drag-and-drop, left-click use, and double-click actions from the AlxBag Retainer window are intentionally not supported; use the original Retainer window for those actions.
+Use the [in-game test plan](docs/IN_GAME_TESTS.md) to verify UI behavior, item transfers and hotbar drops in FFXIV.
 
 User preferences are stored through Dalamud's plugin configuration. Automatic categories use category IDs from game data; unknown categories fall back to **Other**.
 
-License: [MIT](LICENSE).
+AlxBag source code is Copyright (c) AlxBag contributors and is licensed under the [GNU Affero General Public License v3.0 only](LICENSE). Earlier releases published under MIT remain available under that license. The bundled KamiToolKit revision is included under the MIT License. The source repository and each matching release tag provide AlxBag's corresponding source and build scripts. AlxBag runs locally as a Dalamud plugin. [Earlier MIT license](LICENSE-MIT) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+
+## Acknowledgements
+
+AlxBag’s native inventory design was inspired by AetherBags by Zeffuro and contributors. Its native UI is built with KamiToolKit by MidoriKami. [AetherBags](https://github.com/Zeffuro/AetherBags) · [KamiToolKit](https://github.com/MidoriKami/KamiToolKit)
 
 ## Disclaimer
 

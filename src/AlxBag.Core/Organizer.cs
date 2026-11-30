@@ -86,17 +86,16 @@ public static class Organizer
                     ? stacks.OrderByDescending(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase)
                     : stacks.OrderBy(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase),
             };
-            var orderedItems = sorted.ThenBy(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase)
+            var byName = preferences.Descending
+                ? sorted.ThenByDescending(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase)
+                : sorted.ThenBy(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase);
+            var orderedItems = byName
                 .ThenBy(s => s.Entry.ItemId).ThenBy(s => s.Entry.IsHq).ThenBy(s => s.Entry.Source)
                 .ThenBy(s => s.Entry.Container).ThenBy(s => s.Entry.Slot).ToArray();
             result.Add(new BagGroup(categoryId, categories[categoryId].Name, Array.AsReadOnly(orderedItems)));
         }
 
-        // These are intentionally virtual views: an item remains in its normal
-        // category and can also appear in Pinned, Recent, or Junk.
-        AddVirtual(BagPreferences.PinnedCategoryId, "Pinned Items",
-            preferences.ShowPinnedItems && preferences.PinnedItems.Count > 0
-                ? visibleEntries.Where(i => preferences.PinnedItems.Contains(i.ItemId)) : []);
+        // Recent Items is intentionally a virtual view: an item remains in its normal category.
         AddVirtual(BagPreferences.RecentCategoryId, "Recent Items",
             preferences.ShowRecentItems ? visibleEntries.Where(i => i.IsNew) : []);
         return result.AsReadOnly();

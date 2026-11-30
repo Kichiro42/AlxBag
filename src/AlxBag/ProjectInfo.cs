@@ -30,11 +30,11 @@ internal static class ProjectInfo
             "Added category assignment through Ctrl + Right-click.",
             "Added resizable category sidebars and improved inventory organization.",
             "Added Ko-fi support link and project information.",
-            "Added isolated profiles for layout, categories, rules, favorites, pinned/recent items and Retainer settings.",
+            "Added isolated profiles for layout, categories, rules, favorites, recent items and Retainer settings.",
             "Added the AlxBag project icon to the About page and Dalamud plugin manifest.",
         ]),
         ("0.1.11.0", "2026-11-28", [
-            "Added pinned and recent item categories.",
+            "Added recent item categories.",
             "Improved category ordering, English UI and display controls.",
         ]),
     ];

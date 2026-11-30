@@ -15,7 +15,7 @@ public sealed class InventoryService : IDisposable
     private readonly IDataManager data;
     private readonly IClientState client;
     private readonly IPlayerState player;
-    private readonly IGameGui gui;
+    private readonly Func<string, bool> isInventoryAddonOpen;
     private readonly IFramework framework;
     private readonly IPluginLog log;
     private readonly Dictionary<uint, InventoryEntry> metadata = [];
@@ -30,13 +30,14 @@ public sealed class InventoryService : IDisposable
     private volatile bool clearNewRequested;
 
     public InventoryService(IGameInventory inventory, IDataManager data, IClientState client,
-        IPlayerState player, IGameGui gui, IFramework framework, IPluginLog log)
+        IPlayerState player, IGameGui gui, IFramework framework, IPluginLog log,
+        Func<string, bool>? isInventoryAddonOpen = null)
     {
         this.inventory = inventory;
         this.data = data;
         this.client = client;
         this.player = player;
-        this.gui = gui;
+        this.isInventoryAddonOpen = isInventoryAddonOpen ?? (name => gui.GetAddonByName(name).IsVisible);
         this.framework = framework;
         this.log = log;
     }
@@ -211,11 +212,9 @@ public sealed class InventoryService : IDisposable
     }
 
     private bool IsRetainerUiOpen() =>
-        gui.GetAddonByName("RetainerItemList").IsVisible ||
-        gui.GetAddonByName("RetainerItemTransferList").IsVisible ||
-        gui.GetAddonByName("InventoryRetainer").IsVisible ||
-        gui.GetAddonByName("RetainerGrid0").IsVisible ||
-        gui.GetAddonByName("RetainerGrid1").IsVisible;
+        isInventoryAddonOpen("RetainerItemList") ||
+        isInventoryAddonOpen("RetainerItemTransferList") ||
+        DefaultInventoryVisibility.RetainerAddons.Any(isInventoryAddonOpen);
 
     private InventoryEntry GetMetadata(uint itemId)
     {
