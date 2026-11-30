@@ -26,8 +26,8 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
     private TabBarNode? tabBar;
     private NativeResizeHandle? resizeHandle;
     private Vector2 lastLayoutSize;
-    private TextButtonNode? windowViewButton;
-    private TextButtonNode? itemLayoutButton;
+    private readonly List<(InventorySource Source, string Label, TextButtonNode Window, TextButtonNode Layout)>
+        windowLayoutControls = [];
     private CheckboxNode? adaptiveCategories;
     private CheckboxNode? autoOpen;
     private CheckboxNode? autoOpenSaddlebag;
@@ -78,7 +78,7 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
         };
         tabBar.AttachNode(this);
 
-        AddPage("General", BuildGeneralPage, 668);
+        AddPage("General", BuildGeneralPage, 744);
         profilesPage = AddPage("Profiles", 290);
         BuildProfilesPage(profilesPage.Content);
         AddCategoryPage("Categories", isRetainer: false);
@@ -117,8 +117,7 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
         resizeHandle = null;
         lastLayoutSize = Vector2.Zero;
         pages.Clear();
-        windowViewButton = null;
-        itemLayoutButton = null;
+        windowLayoutControls.Clear();
         adaptiveCategories = null;
         autoOpen = null;
         autoOpenSaddlebag = null;
@@ -146,10 +145,12 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
     internal void RefreshFromSettings()
     {
         if (!IsOpen) return;
-        if (windowViewButton is not null)
-            windowViewButton.String = Settings.MinimalistMode ? "Inventory window: Compact" : "Inventory window: Main";
-        if (itemLayoutButton is not null)
-            itemLayoutButton.String = $"Inventory layout: {LayoutLabel(Settings.ViewMode)}";
+        foreach (var (source, label, window, layout) in windowLayoutControls)
+        {
+            var view = Settings.GetNativeWindowView(source);
+            window.String = $"{label} window: {(view.MinimalistMode ? "Compact" : "Main")}";
+            layout.String = $"{label} layout: {LayoutLabel(view.ViewMode)}";
+        }
         if (adaptiveCategories is not null) adaptiveCategories.IsChecked = Settings.AdaptiveCategories;
         if (autoOpen is not null) autoOpen.IsChecked = Settings.AutoOpen;
         if (autoOpenSaddlebag is not null) autoOpenSaddlebag.IsChecked = Settings.AutoOpenSaddlebag;
@@ -279,100 +280,109 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
     private void BuildGeneralPage(SimpleComponentNode page)
     {
         AddHeading(page, "General", 0);
-        AddDescription(page,
-            "Set the main inventory layout here. Retainer and Saddlebag have their own layout controls.", 30);
+        AddDescription(page, "Choose the view and item layout for each inventory window.", 30);
+        AddWindowLayoutControls(page, InventorySource.Bags, "Inventory", 78);
+        AddWindowLayoutControls(page, InventorySource.Retainer, "Retainer", 116);
+        AddWindowLayoutControls(page, InventorySource.Saddlebag, "Saddlebag", 154);
 
-        windowViewButton = AddButton(page, new Vector2(4, 78), new Vector2(250, 30), string.Empty, () =>
-        {
-            Settings.MinimalistMode = !Settings.MinimalistMode;
-            plugin.Save();
-        });
-        itemLayoutButton = AddButton(page, new Vector2(266, 78), new Vector2(250, 30), string.Empty, () =>
-        {
-            Settings.ViewMode = Settings.ViewMode switch
-            {
-                ViewMode.GridFreeSlots => ViewMode.Grid,
-                ViewMode.Grid => ViewMode.List,
-                ViewMode.List => ViewMode.ListMini,
-                _ => ViewMode.GridFreeSlots,
-            };
-            plugin.Save();
-        });
-
-        adaptiveCategories = AddCheckbox(page, "Largest category as anchor", 126, value =>
+        adaptiveCategories = AddCheckbox(page, "Largest category as anchor", 202, value =>
         {
             Settings.AdaptiveCategories = value;
             plugin.Save();
         });
-        mergeStacks = AddCheckbox(page, "Merge identical stacks", 158, value =>
+        mergeStacks = AddCheckbox(page, "Merge identical stacks", 234, value =>
         {
             Settings.MergeStacks = value;
             plugin.Save();
         });
-        showRecent = AddCheckbox(page, "Show Recent Items category", 190, value =>
+        showRecent = AddCheckbox(page, "Show Recent Items category", 266, value =>
         {
             Settings.ShowRecentItems = value;
             plugin.Save();
         });
 
-        AddHeading(page, "Category actions", 268);
-        expandCategoriesButton = AddButton(page, new Vector2(4, 304), new Vector2(218, 30),
+        AddHeading(page, "Category actions", 344);
+        expandCategoriesButton = AddButton(page, new Vector2(4, 380), new Vector2(218, 30),
             "Expand all categories", () =>
             {
                 Settings.CollapsedCategories.Clear();
                 plugin.Save();
             });
-        resetAssignmentsButton = AddButton(page, new Vector2(234, 304), new Vector2(240, 30),
+        resetAssignmentsButton = AddButton(page, new Vector2(234, 380), new Vector2(240, 30),
             "Reset manual assignments", ResetManualAssignments);
-        cancelAssignmentsResetButton = AddButton(page, new Vector2(486, 304), new Vector2(108, 30),
+        cancelAssignmentsResetButton = AddButton(page, new Vector2(486, 380), new Vector2(108, 30),
             "Cancel", CancelAssignmentsReset);
         resetStatus = new TextNode
         {
-            Position = new Vector2(4, 342),
+            Position = new Vector2(4, 418),
             Size = new Vector2(610, 38),
             TextFlags = TextFlags.MultiLine | TextFlags.WordWrap,
         };
         resetStatus.AttachNode(page);
         RefreshResetControls();
 
-        AddHeading(page, "FFXIV inventory windows", 394);
-        autoOpen = AddCheckbox(page, "Open SphereBag with default inventory", 428, value =>
+        AddHeading(page, "FFXIV inventory windows", 470);
+        autoOpen = AddCheckbox(page, "Open SphereBag with default inventory", 504, value =>
         {
             Settings.AutoOpen = value;
             plugin.Save();
         });
-        hideDefaultInventory = AddCheckbox(page, "Hide default inventory", 456, value =>
+        hideDefaultInventory = AddCheckbox(page, "Hide default inventory", 532, value =>
         {
             Settings.HideDefaultInventory = value;
             plugin.Save();
         });
         hideDefaultInventory.X = 24;
 
-        autoOpenSaddlebag = AddCheckbox(page, "Open SphereBag Saddlebags with default Saddlebags", 490, value =>
+        autoOpenSaddlebag = AddCheckbox(page, "Open SphereBag Saddlebags with default Saddlebags", 566, value =>
         {
             Settings.AutoOpenSaddlebag = value;
             plugin.Save();
         });
-        hideDefaultSaddlebag = AddCheckbox(page, "Hide default Saddlebags", 518, value =>
+        hideDefaultSaddlebag = AddCheckbox(page, "Hide default Saddlebags", 594, value =>
         {
             Settings.HideDefaultSaddlebag = value;
             plugin.Save();
         });
         hideDefaultSaddlebag.X = 24;
 
-        autoOpenRetainer = AddCheckbox(page, "Open SphereBag Retainer with default Retainer inventory", 552, value =>
+        autoOpenRetainer = AddCheckbox(page, "Open SphereBag Retainer with default Retainer inventory", 628, value =>
         {
             Settings.AutoOpenRetainer = value;
             plugin.Save();
         });
-        hideDefaultRetainer = AddCheckbox(page, "Hide default Retainer inventory", 580, value =>
+        hideDefaultRetainer = AddCheckbox(page, "Hide default Retainer inventory", 656, value =>
         {
             Settings.HideDefaultRetainer = value;
             plugin.Save();
         });
         hideDefaultRetainer.X = 24;
-        AddDescription(page, "Each hide option applies only while its matching Open SphereBag option is enabled.", 614);
+        AddDescription(page, "Each hide option applies only while its matching Open SphereBag option is enabled.", 690);
 
+    }
+
+    private void AddWindowLayoutControls(SimpleComponentNode page, InventorySource source, string label, float y)
+    {
+        var window = AddButton(page, new Vector2(4, y), new Vector2(250, 30), string.Empty, () =>
+        {
+            var view = Settings.GetNativeWindowView(source);
+            Settings.SetNativeWindowView(source, view with { MinimalistMode = !view.MinimalistMode });
+            plugin.Save();
+        });
+        var layout = AddButton(page, new Vector2(266, y), new Vector2(250, 30), string.Empty, () =>
+        {
+            var view = Settings.GetNativeWindowView(source);
+            var next = view.ViewMode switch
+            {
+                ViewMode.GridFreeSlots => ViewMode.Grid,
+                ViewMode.Grid => ViewMode.List,
+                ViewMode.List => ViewMode.ListMini,
+                _ => ViewMode.GridFreeSlots,
+            };
+            Settings.SetNativeWindowView(source, view with { ViewMode = next });
+            plugin.Save();
+        });
+        windowLayoutControls.Add((source, label, window, layout));
     }
 
     private static void RefreshHideOption(CheckboxNode? checkbox, bool autoOpen, bool hide)

@@ -1,6 +1,7 @@
 using SphereBag.Core;
 using Dalamud.Game.Inventory;
 using Dalamud.Plugin.Services;
+using System.Collections.Concurrent;
 using Item = Lumina.Excel.Sheets.Item;
 
 namespace SphereBag.Services;
@@ -19,15 +20,12 @@ public sealed class InventoryService : IDisposable
     private readonly IFramework framework;
     private readonly IPluginLog log;
     private readonly Dictionary<uint, InventoryEntry> metadata = [];
-    private readonly HashSet<ItemKey> newItems = [];
-    private Dictionary<ItemKey, ulong> previousTotals = [];
-    private HashSet<InventorySource> previousSources = [];
+    private readonly RecentInventoryItems recentItems = new();
+    private readonly ConcurrentQueue<Action> recentResets = new();
     private ulong characterId;
     private long nextRefresh;
     private bool started;
-    private bool hasSnapshot;
     private volatile bool refreshRequested = true;
-    private volatile bool clearNewRequested;
 
     public InventoryService(IGameInventory inventory, IDataManager data, IClientState client,
         IPlayerState player, IGameGui gui, IFramework framework, IPluginLog log,
@@ -62,9 +60,13 @@ public sealed class InventoryService : IDisposable
 
     public void RequestRefresh() => refreshRequested = true;
 
-    public void ClearNew()
+    public void ClearNew(InventoryEntry entry) => QueueRecentReset(() => recentItems.Clear(entry));
+
+    public void ClearNewBag(InventorySource bag) => QueueRecentReset(() => recentItems.ClearBag(bag));
+
+    private void QueueRecentReset(Action reset)
     {
-        clearNewRequested = true;
+        recentResets.Enqueue(reset);
         RequestRefresh();
     }
 
@@ -118,9 +120,7 @@ public sealed class InventoryService : IDisposable
             IsReady = false;
             Entries = Array.Empty<InventoryEntry>();
             Capacity = new Dictionary<InventorySource, (int, int)>();
-            previousTotals.Clear();
-            previousSources.Clear();
-            hasSnapshot = false;
+            recentItems.ForgetBaseline();
             if (changed)
                 Changed?.Invoke();
         }
@@ -170,30 +170,12 @@ public sealed class InventoryService : IDisposable
             capacities[source] = (used, capacity);
         }
 
-        var totals = new Dictionary<ItemKey, ulong>();
-        foreach (var entry in entries)
-        {
-            var key = ItemKey.From(entry);
-            totals[key] = totals.GetValueOrDefault(key) + entry.Quantity;
-        }
-
-        // Compare across all loaded sources, so moving/equipping/splitting a stack
-        // does not make an old item look newly acquired. Availability changes are
-        // conservative baselines, never a new-item event.
-        if (clearNewRequested)
-        {
-            clearNewRequested = false;
-            newItems.Clear();
-        }
-        else if (hasSnapshot && previousSources.SetEquals(availableSources))
-        {
-            foreach (var (key, quantity) in totals)
-                if (quantity > previousTotals.GetValueOrDefault(key))
-                    newItems.Add(key);
-        }
-        newItems.IntersectWith(totals.Keys);
+        recentItems.Observe(entries, availableSources);
+        while (recentResets.TryDequeue(out var reset))
+            reset();
         for (var i = 0; i < entries.Count; i++)
-            entries[i] = entries[i] with { IsNew = newItems.Contains(ItemKey.From(entries[i])) };
+            if (recentItems.IsMarked(entries[i]))
+                entries[i] = entries[i] with { IsNew = true };
 
         var ready = availableSources.Contains(InventorySource.Bags);
         var changed = Error != null || IsReady != ready || IsRetainerOpen != retainerOpen || !Entries.SequenceEqual(entries) ||
@@ -204,9 +186,6 @@ public sealed class InventoryService : IDisposable
         IsRetainerOpen = retainerOpen;
         Entries = entries.ToArray();
         Capacity = capacities;
-        previousTotals = totals;
-        previousSources = availableSources;
-        hasSnapshot = true;
         if (changed)
             Changed?.Invoke();
     }
@@ -256,17 +235,8 @@ public sealed class InventoryService : IDisposable
         Error = null;
         IsRetainerOpen = false;
         characterId = 0;
-        hasSnapshot = false;
-        previousTotals.Clear();
-        previousSources.Clear();
-        newItems.Clear();
+        recentItems.Reset();
+        recentResets.Clear();
         metadata.Clear();
-        clearNewRequested = false;
-    }
-
-    private readonly record struct ItemKey(uint ItemId, bool IsHq, bool IsCollectable)
-    {
-        internal static ItemKey From(InventoryEntry entry) =>
-            new(entry.ItemId, entry.IsHq, entry.IsCollectable);
     }
 }

@@ -17,10 +17,14 @@ var tests = new (string Name, Action Run)[]
     ("Native Bag, Retainer, and Saddlebag sizes migrate and save independently", NativeWindowSizes),
     ("Native Bag, Retainer, and Saddlebag views migrate and save independently", NativeWindowViews),
     ("Closing Retainer after dismissing Bag blocks late inventory opens", StorageBagClose),
+    ("Saddlebag teardown preserves Bag while a Retainer session starts", SaddlebagToRetainer),
     ("Currency profiles keep order and remain compatible with older saves", CurrencyCatalogTests.ProfileSelections),
     ("Currency catalog resolves rotating tomestones and skips missing entries", CurrencyCatalogTests.TomestoneRotation),
     ("Currency catalog groups societies and filters obsolete balances", CurrencyCatalogTests.CurrencyAvailability),
     ("Currency picker edits preserve unknown IDs and prevent duplicate aliases", CurrencyCatalogTests.EditSelections),
+    ("Recent acquisition and scoped clearing preserve other bags and variants", RecentItemsTests.AcquisitionAndClearing),
+    ("Recent tracking handles source baselines and resets", RecentItemsTests.BaselineAndExpiry),
+    ("Recent categories are exclusive and respect source and search filters", RecentItemsTests.CategoryMembership),
 };
 var failures = 0;
 foreach (var (name, run) in tests)
@@ -121,6 +125,34 @@ static void NativeWindowViews()
         "Changing the main layout in General must preserve the migrated Retainer and Saddlebag views.");
 }
 
+static void SaddlebagToRetainer()
+{
+    var handoff = new SaddlebagInventoryHandoff();
+    handoff.RequestToggle(1_000);
+    Check(handoff.Resolve(1_020, retainerOpen: false, openingRetainer: false) == SaddlebagInventoryClose.None,
+        "Allow the following retainer transfer to arrive before closing the inventory.");
+    handoff.RequestOwnedClose(1_040);
+    Check(handoff.Resolve(1_350, retainerOpen: false, openingRetainer: true) == SaddlebagInventoryClose.None,
+        "Keep the bag open while the player chooses a retainer at the bell.");
+    Check(handoff.Resolve(1_500, retainerOpen: true, openingRetainer: true) == SaddlebagInventoryClose.OwnedWindow,
+        "The automatic close must be handed to the live Retainer session.");
+
+    handoff.RequestToggle(2_000);
+    Check(handoff.Resolve(2_250, retainerOpen: false, openingRetainer: false) == SaddlebagInventoryClose.Toggle,
+        "A normal bag toggle inside Saddlebag must still close.");
+    handoff.RequestOwnedClose(3_000);
+    Check(handoff.Resolve(3_250, retainerOpen: false, openingRetainer: false) == SaddlebagInventoryClose.OwnedWindow,
+        "Closing Saddlebag normally still closes its automatically opened inventory.");
+    handoff.RequestToggle(4_000);
+    handoff.CancelToggle();
+    Check(handoff.Resolve(4_300, retainerOpen: false, openingRetainer: false) == SaddlebagInventoryClose.None,
+        "A retainer transfer refresh cancels the earlier inventory toggle.");
+    handoff.RequestOwnedClose(5_000);
+    handoff.Cancel();
+    Check(handoff.Resolve(5_300, retainerOpen: false, openingRetainer: false) == SaddlebagInventoryClose.None,
+        "Manual bag actions cancel a pending automatic close.");
+}
+
 static void StorageBagClose()
 {
     var dismissal = new StorageBagDismissal();
@@ -164,12 +196,13 @@ static void MergeStacks()
         Item(quantity: uint.MaxValue), Item(quantity: 30, slot: 1) with { Container = 1, IsNew = true },
         Item(quantity: 3, slot: 2) with { IsHq = true },
     };
-    var merged = Stacks(entries);
+    var merged = Stacks(entries, new() { ShowRecentItems = false });
     Check(merged.Length == 2, "NQ and HQ must be separate.");
     var normal = merged.Single(s => !s.Entry.IsHq);
     Check(normal.Quantity == (ulong)uint.MaxValue + 30 && normal.Slots.Count == 2 && normal.IsNew,
         "All slot quantities and the new marker must survive merging without uint overflow.");
-    Check(Stacks(entries, new() { MergeStacks = false }).Length == 3, "Disabled merging must retain slots.");
+    Check(Stacks(entries, new() { MergeStacks = false, ShowRecentItems = false }).Length == 3,
+        "Disabled merging must retain slots.");
 }
 static void PreserveInstances()
 {

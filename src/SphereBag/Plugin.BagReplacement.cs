@@ -19,6 +19,10 @@ public sealed partial class Plugin
     private long redirectedBagOpenDeadline;
     private long bagReplacementBypassUntil;
     private readonly StorageBagDismissal storageBagDismissal = new();
+    private readonly SaddlebagInventoryHandoff saddlebagInventoryHandoff = new();
+
+    private bool IsFollowingSaddlebagForBag =>
+        redirectedBagStorage == InventorySource.Saddlebag || wasFollowingSaddlebag || IsSaddlebagSessionOpen;
 
     private bool CanUseGameInventory => Client.IsLoggedIn && Player.IsLoaded &&
         !Conditions[ConditionFlag.BetweenAreas] && !Conditions[ConditionFlag.BetweenAreas51];
@@ -48,6 +52,9 @@ public sealed partial class Plugin
             SaddlebagTransferTitleId => InventorySource.Saddlebag,
             _ => null,
         };
+        if (storage == InventorySource.Retainer)
+            saddlebagInventoryHandoff.CancelToggle();
+
         if (storageBagDismissal.SuppressesRefresh(storage, bag.IsOpen, now))
         {
             // Teardown can send both a transfer refresh and an ordinary inventory toggle.
@@ -64,12 +71,22 @@ public sealed partial class Plugin
 
         if (toggle && (redirectedBagAddon != 0 || bag.IsOpen))
         {
+            if (bag.IsOpen && IsFollowingSaddlebagForBag && !IsRetainerSessionOpen)
+            {
+                // FFXIV sends an ordinary inventory toggle before the retainer transfer starts.
+                saddlebagInventoryHandoff.RequestToggle(now);
+                refresh.AtkValueCount = 0;
+                return;
+            }
+
+            saddlebagInventoryHandoff.Cancel();
             bag.Close();
             ClearRedirectedBag();
         }
         else
         {
-            var ownsWindow = redirectedBagOwnsWindow || !bag.IsOpen || nativeBagOpenedWithGameInventory;
+            var ownsWindow = redirectedBagOwnsWindow || !bag.IsOpen || nativeBagOpenedWithGameInventory ||
+                (storage == InventorySource.Retainer && saddlebagInventoryHandoff.OwnedClosePending);
             if (!bag.IsOpen && PluginInterface.IsDev)
                 Log.Information("SphereBag requested the Bag from an FFXIV refresh (title {TitleId}).", titleId);
             bag.Open();
@@ -92,6 +109,7 @@ public sealed partial class Plugin
     internal void OnNativeBagHidden()
     {
         if (disposing) return;
+        saddlebagInventoryHandoff.Cancel();
         var retainerOpen = redirectedBagStorage == InventorySource.Retainer || IsRetainerSessionOpen ||
             nativeRetainerInventory is { IsOpen: true };
         var saddlebagOpen = redirectedBagStorage == InventorySource.Saddlebag || IsSaddlebagSessionOpen ||
@@ -165,12 +183,42 @@ public sealed partial class Plugin
     {
         var ownsWindow = redirectedBagOwnsWindow;
         var bag = nativeInventory;
+        var fromSaddlebag = (redirectedBagStorage is null or InventorySource.Saddlebag) && IsFollowingSaddlebagForBag;
         ClearRedirectedBag();
         if (disposing || !ownsWindow) return;
+        if (fromSaddlebag)
+        {
+            saddlebagInventoryHandoff.RequestOwnedClose(Environment.TickCount64);
+            return;
+        }
+
         _ = Framework.RunOnTick(() =>
         {
             if (!disposing) CloseNativeBagAfterStorageSession(bag);
         }, delayTicks: 1);
+    }
+
+    private void UpdatePendingSaddlebagInventoryClose()
+    {
+        if (!CanUseGameInventory || nativeInventory is not { IsOpen: true } bag)
+        {
+            saddlebagInventoryHandoff.Cancel();
+            return;
+        }
+
+        var retainerOpen = IsRetainerSessionOpen;
+        var openingRetainer = Configuration.Settings.AutoOpenRetainer &&
+            Conditions[ConditionFlag.OccupiedSummoningBell];
+        switch (saddlebagInventoryHandoff.Resolve(Environment.TickCount64, retainerOpen, openingRetainer))
+        {
+            case SaddlebagInventoryClose.Toggle:
+                bag.Close();
+                ClearRedirectedBag();
+                break;
+            case SaddlebagInventoryClose.OwnedWindow:
+                CloseNativeBagAfterStorageSession(bag);
+                break;
+        }
     }
 
     private unsafe void RestoreRedirectedBag()

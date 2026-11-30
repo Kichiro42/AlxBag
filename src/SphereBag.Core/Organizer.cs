@@ -15,7 +15,8 @@ public static class Organizer
         var rank = 1;
         foreach (var category in preferences.CustomCategories)
         {
-            if (string.IsNullOrWhiteSpace(category.Id) || categories.ContainsKey(category.Id)) continue;
+            if (string.IsNullOrWhiteSpace(category.Id) || category.Id == BagPreferences.RecentCategoryId ||
+                categories.ContainsKey(category.Id)) continue;
             categories.Add(category.Id, new CategoryDefinition(category.Id, category.Name));
             order[category.Id] = rank++;
             if (category.Enabled && !string.IsNullOrWhiteSpace(category.Query))
@@ -27,19 +28,24 @@ public static class Organizer
         }
         foreach (var category in BuiltInCategories.All)
             if (!order.ContainsKey(category.Id)) order[category.Id] = rank++;
+        if (preferences.ShowRecentItems)
+        {
+            categories[BagPreferences.RecentCategoryId] = new(BagPreferences.RecentCategoryId, "Recent Items");
+            order[BagPreferences.RecentCategoryId] = -1;
+        }
 
         var byCategory = new Dictionary<string, List<InventoryEntry>>(StringComparer.Ordinal);
-        var visibleEntries = new List<InventoryEntry>();
         foreach (var item in entries)
         {
             if (item.ItemId == 0 || item.Quantity == 0 ||
                 !preferences.IncludedSources.Contains(item.Source)
                 || !SearchQuery.Matches(item, preferences, searchTerms)) continue;
 
-            visibleEntries.Add(item);
-
             string? categoryId = null;
-            if (preferences.CategoryOverrides.TryGetValue(item.ItemId, out var assigned) && categories.ContainsKey(assigned))
+            if (preferences.ShowRecentItems && item.IsNew)
+                categoryId = BagPreferences.RecentCategoryId;
+            else if (preferences.CategoryOverrides.TryGetValue(item.ItemId, out var assigned) &&
+                assigned != BagPreferences.RecentCategoryId && categories.ContainsKey(assigned))
                 categoryId = assigned;
             if (categoryId is null)
                 foreach (var (rule, rules) in customRules)
@@ -95,25 +101,6 @@ public static class Organizer
             result.Add(new BagGroup(categoryId, categories[categoryId].Name, Array.AsReadOnly(orderedItems)));
         }
 
-        // Recent Items is intentionally a virtual view: an item remains in its normal category.
-        AddVirtual(BagPreferences.RecentCategoryId, "Recent Items",
-            preferences.ShowRecentItems ? visibleEntries.Where(i => i.IsNew) : []);
         return result.AsReadOnly();
-
-        void AddVirtual(string id, string name, IEnumerable<InventoryEntry> source)
-        {
-            var items = source.ToList();
-            if (items.Count == 0) return;
-            var stacks = items.GroupBy(i => (i.ItemId, i.IsHq, i.IsCollectable))
-                .Select(group =>
-                {
-                    var slots = group.OrderBy(i => i.Source).ThenBy(i => i.Container).ThenBy(i => i.Slot).ToArray();
-                    return new ItemStack(slots[0], Array.AsReadOnly(slots), slots.Aggregate(0UL, (sum, slot) => sum + slot.Quantity), slots.Any(slot => slot.IsNew));
-                });
-            var ordered = preferences.Descending
-                ? stacks.OrderByDescending(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase)
-                : stacks.OrderBy(s => s.Entry.Name, StringComparer.OrdinalIgnoreCase);
-            result.Insert(0, new BagGroup(id, name, Array.AsReadOnly(ordered.ThenBy(s => s.Entry.ItemId).ToArray())));
-        }
     }
 }

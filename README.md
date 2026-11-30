@@ -20,9 +20,9 @@ In **Settings → Currency**, open **Browse currencies** to search for currencie
 
 ## Layout examples
 
-These screenshots show the same layouts under the previous window titles.
+The collage shows Main and Compact layouts, currency settings, Retainer and Saddlebag. In the first panel, **Recent Items** appears above the regular categories in Main view with the List layout. The newly acquired item glows green, and the **Clear recent** button clears the markings for the Inventory window. The older screenshots show the previous window titles.
 
-![Collage of SphereBag inventory layouts, currency settings, Retainer and Saddlebag](assets/spherebag-inventory-views-collage.jpg)
+![SphereBag collage showing a green Recent Items glow and Clear recent in Main List, plus other inventory layouts, currency settings, Retainer and Saddlebag](assets/spherebag-inventory-views-collage.jpg)
 
 | View | What it shows |
 | --- | --- |
@@ -32,7 +32,7 @@ These screenshots show the same layouts under the previous window titles.
 | Compact + Icon list | Dropdown navigation and one column of categories with wrapping icon rows |
 | Main + List | Category sidebar and one column of detailed item rows |
 
-Full-size screenshots: [Main Grid](assets/inventory-main-grid.png), [Main Icon grid](assets/inventory-main-icon-grid.png), [Compact Icon grid](assets/inventory-compact-icon-grid.png), [Compact Icon list](assets/inventory-compact-icon-list.png), [Currency Settings and Main List](assets/currency-settings-and-inventory-main-list.png), and [Retainer and Saddlebag](assets/retainer-compact-and-saddlebag-main-icon-grid.png).
+Full-size screenshots include [Main List with Recent Items](assets/inventory-main-list-recent-items.png), [Main Grid](assets/inventory-main-grid.png), [Main Icon grid](assets/inventory-main-icon-grid.png), [Compact Icon grid](assets/inventory-compact-icon-grid.png), [Compact Icon list](assets/inventory-compact-icon-list.png), [Currency Settings and Main List](assets/currency-settings-and-inventory-main-list.png), and [Retainer and Saddlebag](assets/retainer-compact-and-saddlebag-main-icon-grid.png).
 
 ## Build locally
 

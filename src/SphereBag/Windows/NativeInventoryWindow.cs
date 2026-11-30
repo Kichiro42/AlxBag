@@ -97,6 +97,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
     private bool settingsRefreshPending;
     private long nextCurrencyRefresh;
     private (DragDropNode Node, InventoryEntry Entry)? itemTooltip;
+    private NativeInventoryItemSlot? hoveredSlot;
     private Vector2 lastLayoutSize;
     private int layoutColumnCount = 2;
     private int columnsPerCategory = 7;
@@ -108,6 +109,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
     private int freeSlotColumns = 1;
     private float freeSlotCategoryWidth = CellSize;
     private bool IsMainView => !WindowView.MinimalistMode;
+    private InventorySource RecentResetBag => fixedSource ?? InventorySource.Bags;
 
     private InventoryWindowView WindowView
     {
@@ -608,7 +610,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         var selectedEntries = inventory.Entries.Where(entry => selectedSources.Contains(entry.Source)).ToArray();
         var groups = Organizer.Build(selectedEntries, CreateCategoryPreferences(selectedSources, view), search).ToArray();
         if (view.ViewMode is ViewMode.List or ViewMode.ListMini)
-            groups = groups.OrderBy(group => group.CategoryName, StringComparer.CurrentCultureIgnoreCase).ToArray();
+            groups = OrderCategoryHeaders(groups).ToArray();
         var bagsSelected = selectedSources.Contains(InventorySource.Bags);
         var hasSaddlebagSession = plugin.IsSaddlebagSessionOpen;
         var saddlebagWindow = fixedSource == InventorySource.Saddlebag && hasSaddlebagSession;
@@ -650,12 +652,30 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         slots.Clear();
 
         var columnY = new float[layoutColumnCount];
+        var recent = displayedGroups.FirstOrDefault(group => group.CategoryId == BagPreferences.RecentCategoryId);
+        if (recent is not null)
+        {
+            var width = scrollingContent.ContentNode.Width - 8;
+            var columns = detailedItems ? layoutColumnCount : Math.Max(1, (int)(width / CellSize));
+            var rows = (recent.Items.Count + columns - 1) / columns;
+            var category = GetCategory(recent.CategoryId);
+            var collapsed = Preferences.CollapsedCategories.Contains(GetCollapseKey(recent.CategoryId));
+            var height = collapsed ? 0 : rows * (detailedItems ? 52 : CellSize);
+            category.Arrange(new Vector2(4, 0), width, CategoryHeaderHeight, height,
+                $"{recent.CategoryName} · {CategoryCount(recent)}", recent.Items.Count, collapsed,
+                canClearRecent: inventory.Entries.Any(entry =>
+                    entry.IsNew && RecentInventoryItems.IsInBag(entry.Source, RecentResetBag)));
+            BindCategoryItems(category, recent, hasSaddlebagSession, columns, width / (detailedItems ? columns : 1));
+            Array.Fill(columnY, CategoryHeaderHeight + height + CategorySpacing);
+        }
+
+        var regularGroups = displayedGroups.Where(group => group.CategoryId != BagPreferences.RecentCategoryId);
         var useLargestCategoryAnchor = Preferences.AdaptiveCategories &&
             view.ViewMode is ViewMode.GridFreeSlots or ViewMode.Grid;
         var layoutGroups = useLargestCategoryAnchor
-            ? displayedGroups.OrderByDescending(group => group.Items.Count)
+            ? regularGroups.OrderByDescending(group => group.Items.Count)
                 .ThenBy(group => group.CategoryName, StringComparer.CurrentCultureIgnoreCase).ToArray()
-            : displayedGroups;
+            : regularGroups.ToArray();
         // Keep columns independent of category height so folding a grid cannot move other categories sideways.
         for (var groupIndex = 0; groupIndex < layoutGroups.Length; groupIndex++)
         {
@@ -665,32 +685,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
                 : groupIndex % layoutColumnCount;
             var title = $"{group.CategoryName} · {group.Items.Count}";
             var category = ArrangeCategory(group.CategoryId, title, group.Items.Count, column, columnY);
-            if (category.IsCollapsed) continue;
-            for (var index = 0; index < group.Items.Count; index++)
-            {
-                var item = group.Items[index];
-                var entry = item.Entry;
-                var node = BindSlot(category, index, (entry.Container, entry.Slot), entry, stackSlots: item.Slots);
-                node.IconId = entry.IconId;
-                node.IconNode.Component->IconSubFolder = entry.IsHq ? IconSubFolder.HighQuality : (IconSubFolder)0;
-                node.QuantityString = entry.Quantity > 1 ? entry.Quantity.ToString("N0") : string.Empty;
-                node.DragDropBackgroundNode.IsVisible = false;
-                if (entry.Source == InventorySource.Bags ||
-                    (entry.Source == InventorySource.Retainer && inventory.IsRetainerOpen) ||
-                    (entry.Source is InventorySource.Saddlebag or InventorySource.PremiumSaddlebag &&
-                     hasSaddlebagSession) ||
-                    (entry.Source == InventorySource.Armory && plugin.IsArmourySessionOpen) ||
-                    (entry.Source == InventorySource.Equipped && plugin.IsEquippedSessionOpen))
-                {
-                    node.AcceptedType = DragDropType.Item;
-                    node.IsDraggable = TryCreatePayload(entry.Container, entry.Slot, out var payload);
-                    if (node.IsDraggable) node.Payload = payload;
-                }
-                else
-                {
-                    node.AcceptedType = DragDropType.Nothing;
-                }
-            }
+            BindCategoryItems(category, group, hasSaddlebagSession);
         }
 
         if (showFreeSlots && freeSlotCategory is not null && freeSlotContent is not null)
@@ -724,7 +719,43 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         if (itemTooltip is { } shown &&
             (!slots.TryGetValue(shown.Node, out var binding) || binding.Entry != shown.Entry))
             HideItemTooltip();
+        if (hoveredSlot is { } hovered && !slots.ContainsKey(hovered))
+        {
+            hovered.SetHovered(false);
+            hoveredSlot = null;
+        }
         displayedSources = selectedSources;
+    }
+
+    private void BindCategoryItems(NativeInventoryCategory category, BagGroup group, bool hasSaddlebagSession,
+        int? columns = null, float? slotWidth = null)
+    {
+        if (category.IsCollapsed) return;
+        for (var index = 0; index < group.Items.Count; index++)
+        {
+            var item = group.Items[index];
+            var entry = item.Entry;
+            var node = BindSlot(category, index, (entry.Container, entry.Slot), entry, columns, slotWidth, item.Slots);
+            node.IconId = entry.IconId;
+            node.IconNode.Component->IconSubFolder = entry.IsHq ? IconSubFolder.HighQuality : (IconSubFolder)0;
+            node.QuantityString = entry.Quantity > 1 ? entry.Quantity.ToString("N0") : string.Empty;
+            node.DragDropBackgroundNode.IsVisible = false;
+            if (entry.Source == InventorySource.Bags ||
+                (entry.Source == InventorySource.Retainer && inventory.IsRetainerOpen) ||
+                (entry.Source is InventorySource.Saddlebag or InventorySource.PremiumSaddlebag &&
+                 hasSaddlebagSession) ||
+                (entry.Source == InventorySource.Armory && plugin.IsArmourySessionOpen) ||
+                (entry.Source == InventorySource.Equipped && plugin.IsEquippedSessionOpen))
+            {
+                node.AcceptedType = DragDropType.Item;
+                node.IsDraggable = TryCreatePayload(entry.Container, entry.Slot, out var payload);
+                if (node.IsDraggable) node.Payload = payload;
+            }
+            else
+            {
+                node.AcceptedType = DragDropType.Nothing;
+            }
+        }
     }
 
     private void UpdateViewportVisibility(int scrollPosition)
@@ -750,15 +781,21 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
             scrollPosition + freeSlotContent.ViewportHeight, ViewportBuffer);
     }
 
+    private NativeInventoryCategory GetCategory(string id)
+    {
+        if (categories.TryGetValue(id, out var category)) return category;
+        category = id == BagPreferences.RecentCategoryId
+            ? new NativeInventoryCategory(() => ToggleCategory(id), () => inventory.ClearNewBag(RecentResetBag))
+            : new NativeInventoryCategory(() => ToggleCategory(id));
+        category.NodeId = (uint)categories.Count + 2;
+        category.AttachNode(scrollingContent!.ContentNode);
+        categories.Add(id, category);
+        return category;
+    }
+
     private NativeInventoryCategory ArrangeCategory(string id, string title, int slotCount, int column, float[] columnY)
     {
-        if (!categories.TryGetValue(id, out var category))
-        {
-            category = new NativeInventoryCategory(() => ToggleCategory(id)) { NodeId = (uint)categories.Count + 2 };
-            category.AttachNode(scrollingContent!.ContentNode);
-            categories.Add(id, category);
-        }
-
+        var category = GetCategory(id);
         var origin = new Vector2(4 + column * categoryColumnSpacing, columnY[column]);
         var categoryUsesDetails = detailedItems && id != FreeSlotsCategoryId;
         var rows = categoryUsesDetails ? slotCount : (slotCount + columnsPerCategory - 1) / columnsPerCategory;
@@ -793,11 +830,13 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         var categoryUsesDetails = detailedItems && entry is not null;
         var slotColumns = columnOverride ?? columnsPerCategory;
         var slotWidth = widthOverride ?? categoryWidth;
+        var detailColumns = columnOverride ?? 1;
         var position = categoryUsesDetails
-            ? new Vector2(0, index * 52)
+            ? new Vector2((index % detailColumns) * slotWidth, (index / detailColumns) * 52)
             : new Vector2((index % slotColumns) * CellSize, (index / slotColumns) * CellSize);
         slot.IsVisible = true;
         category.ArrangeSlot(index, slot, position, slotWidth, entry, categoryUsesDetails);
+        slot.SetRecent(entry?.IsNew == true);
         slots[slot] = new SlotBinding(location, entry, stackSlots);
         return slot;
     }
@@ -880,7 +919,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
 
         var options = new List<CategoryChoice> { new(AllCategoriesId, $"All categories · {groups.Sum(group => group.Items.Count)}") };
         options.AddRange(groups.Select(group => new CategoryChoice(group.CategoryId,
-            $"{group.CategoryName} · {group.Items.Count}")));
+            $"{group.CategoryName} · {CategoryCount(group)}")));
         if (showFreeSlots)
             options.Add(new CategoryChoice(FreeSlotsCategoryId, $"Free slots · {freeCount}"));
 
@@ -897,12 +936,20 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         {
             (AllCategoriesId, $"All ({groups.Sum(group => group.Items.Count)})"),
         };
-        options.AddRange(groups.OrderBy(group => group.CategoryName, StringComparer.CurrentCultureIgnoreCase)
-            .Select(group => (group.CategoryId, $"{group.CategoryName} ({group.Items.Count})")));
+        options.AddRange(OrderCategoryHeaders(groups)
+            .Select(group => (group.CategoryId, $"{group.CategoryName} ({CategoryCount(group)})")));
         if (showFreeSlots)
             options.Add((FreeSlotsCategoryId, $"Free slots ({freeCount})"));
         categorySidebar.Update(options, selectedCategoryId);
     }
+
+    private static IOrderedEnumerable<BagGroup> OrderCategoryHeaders(IEnumerable<BagGroup> groups) =>
+        groups.OrderBy(group => group.CategoryId != BagPreferences.RecentCategoryId)
+            .ThenBy(group => group.CategoryName, StringComparer.CurrentCultureIgnoreCase);
+
+    private static int CategoryCount(BagGroup group) => group.CategoryId == BagPreferences.RecentCategoryId
+        ? group.Items.DistinctBy(item => (item.Entry.ItemId, item.Entry.IsHq, item.Entry.IsCollectable)).Count()
+        : group.Items.Count;
 
     private void ApplyResponsiveLayout()
     {
@@ -1080,9 +1127,9 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         RefreshItems();
     }
 
-    private DragDropNode CreateItemNode()
+    private NativeInventoryItemSlot CreateItemNode()
     {
-        var node = new DragDropNode
+        var node = new NativeInventoryItemSlot
         {
             Size = new Vector2(44, 48),
             IsVisible = false,
@@ -1092,7 +1139,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
             OnDiscard = OnDiscard,
             OnBegin = OnDragBegin,
             OnEnd = OnDragEnd,
-            OnRollOver = ShowItemTooltip,
+            OnRollOver = OnItemRollOver,
             OnRollOut = OnItemRollOut,
         };
         node.CollisionNode.AddEvent(AtkEventType.MouseDown, (_, _, _, _, data) =>
@@ -1174,6 +1221,9 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         }
         organizationMenu.AddItem(categoryMenu);
 
+        if (entry.IsNew)
+            organizationMenu.AddItem(MenuItem("Clear recent", () => inventory.ClearNew(entry), 60));
+
         var physicalSlots = binding.StackSlots is { Count: > 0 } ? binding.StackSlots : [entry];
         if (physicalSlots.Count == 1)
         {
@@ -1237,6 +1287,17 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         _ => false,
     };
 
+    private void OnItemRollOver(DragDropNode node)
+    {
+        if (node is NativeInventoryItemSlot slot)
+        {
+            hoveredSlot?.SetHovered(false);
+            hoveredSlot = slot;
+            slot.SetHovered(true);
+        }
+        ShowItemTooltip(node);
+    }
+
     private void ShowItemTooltip(DragDropNode node)
     {
         var stage = AtkStage.Instance();
@@ -1257,6 +1318,8 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
 
     private void OnItemRollOut(DragDropNode node)
     {
+        if (node is NativeInventoryItemSlot slot) slot.SetHovered(false);
+        if (ReferenceEquals(hoveredSlot, node)) hoveredSlot = null;
         if (itemTooltip is { } shown && ReferenceEquals(shown.Node, node))
             HideItemTooltip();
     }
@@ -1972,6 +2035,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         freeSlotTrayVisible = false;
         freeSlotCount = 0;
         emptyStatus = null;
+        hoveredSlot = null;
         slots.Clear();
         categories.Clear();
     }
