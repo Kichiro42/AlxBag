@@ -1,5 +1,11 @@
 # SphereBag Changelog
 
+## 2.1.0.0 - 2026-12-01
+
+- Added a Recent Items section with a green highlight, a clear button for each inventory window, and an action to clear individual items.
+- Added separate window and item layout controls for Inventory, Retainer, and Saddlebag in General settings.
+- Kept the main Inventory open when switching from the Saddlebag to a Retainer.
+
 ## 2.0.0.1 - 2026-11-30
 
 - Renamed the plugin and GitHub project to SphereBag. Use `/spherebag` and `/spherebag config`.
@@ -44,3 +50,7 @@
 ## Changelog maintenance
 
 Every future user-visible change must add an entry to CHANGELOG.md and src/SphereBag/ProjectInfo.cs before a release is built.
+
+Use four-part versions in the project, GitHub release tag, package manifest, and Dalamud catalog. Increase the major number for incompatible changes, the minor number for compatible features, and the patch number for fixes. Use zero for the fourth part in ordinary releases.
+
+For example, build `2.1.0.0`, tag it `v2.1.0.0`, and publish it as **SphereBag v2.1.0.0**. When the package is available, set `AssemblyVersion` in `pluginmaster.json` to `2.1.0.0` and point both download URLs to that tag's `latest.zip`.

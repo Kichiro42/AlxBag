@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag, for example v0.1.7'
+        description: 'Release tag, for example v2.1.0.0'
         required: true
         type: string
       title:
@@ -39,6 +39,16 @@ jobs:
       - name: Build and package
         shell: pwsh
         run: ./scripts/build.ps1
+      - name: Verify the release tag
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          $manifest = Get-Content -LiteralPath 'artifacts/SphereBag/SphereBag.json' -Raw | ConvertFrom-Json
+          $version = $manifest.AssemblyVersion
+          if ($version -notmatch '^\d+\.\d+\.\d+\.\d+$' -or $env:RELEASE_TAG -cne "v$version") {
+            throw "Release tag '$env:RELEASE_TAG' must match the four-part package version 'v$version'."
+          }
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
