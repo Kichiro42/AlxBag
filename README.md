@@ -145,7 +145,11 @@ Use the [in-game test plan](docs/IN_GAME_TESTS.md) to verify UI behavior, item t
 
 User preferences are stored through Dalamud's plugin configuration. Automatic categories use category IDs from game data; unknown categories fall back to **Other**.
 
-SphereBag source code is Copyright (c) SphereBag contributors and is licensed under the [GNU Affero General Public License v3.0 only](LICENSE). Earlier releases published under MIT remain available under that license. The bundled KamiToolKit revision is included under the MIT License. The source repository and each matching release tag provide SphereBag's corresponding source and build scripts. SphereBag runs locally as a Dalamud plugin. [Earlier MIT license](LICENSE-MIT) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+SphereBag source code is Copyright (c) SphereBag contributors and is licensed under the [GNU Affero General Public License v3.0 only](LICENSE). The source repository and each matching release tag provide SphereBag's corresponding source and build scripts. SphereBag runs locally as a Dalamud plugin.
+
+Earlier releases published under MIT remain available under their original license. See the [MIT license text with the current project name](LICENSE-MIT) and the [original notice from release v1.0.1.0](https://github.com/Kichiro42/SphereBag/blob/v1.0.1.0/LICENSE).
+
+The bundled KamiToolKit revision is licensed under MIT. See the [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Acknowledgements
 
