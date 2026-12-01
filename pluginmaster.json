@@ -10,8 +10,8 @@
     "AssemblyVersion": "2.1.1.0",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
-    "DownloadLinkInstall": "https://github.com/Kichiro42/SphereBag/releases/download/v2.1.0.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Kichiro42/SphereBag/releases/download/v2.1.0.0/latest.zip",
+    "DownloadLinkInstall": "https://github.com/Kichiro42/SphereBag/releases/download/v2.1.1.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Kichiro42/SphereBag/releases/download/v2.1.1.0/latest.zip",
     "RepoUrl": "https://github.com/Kichiro42/SphereBag",
     "IconUrl": "https://raw.githubusercontent.com/Kichiro42/SphereBag/main/assets/spherebag-icon.png"
   }
