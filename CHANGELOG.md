@@ -1,5 +1,9 @@
 # SphereBag Changelog
 
+## 2.1.1.0 - 2026-12-01
+
+- Updated the SphereBag Settings subtitle to identify the Inventory, Retainer, and Saddlebag windows.
+
 ## 2.1.0.0 - 2026-12-01
 
 - Added a Recent Items section with a green highlight, a clear button for each inventory window, and an action to clear individual items.
