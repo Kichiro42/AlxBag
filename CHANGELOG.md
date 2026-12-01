@@ -1,5 +1,10 @@
 # SphereBag Changelog
 
+## 2.1.2.0 - 2026-12-01
+
+- Refreshed the SphereBag branding with the icy sphere emblem, frost details and translucent veil motif.
+- Updated the inventory and coffee support visuals with a cohesive hand-painted material style and softer highlights.
+
 ## 2.1.1.0 - 2026-12-01
 
 - Updated the SphereBag Settings subtitle to identify the Inventory, Retainer, and Saddlebag windows.
