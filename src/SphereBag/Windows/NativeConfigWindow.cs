@@ -57,7 +57,7 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
         this.plugin = plugin;
         InternalName = ProjectInfo.NativeAddonPrefix + "Config";
         Title = "SphereBag Settings";
-        Subtitle = "Native configuration preview";
+        Subtitle = "Inventory, Retainer & Saddlebag";
         Size = new Vector2(
             Math.Clamp(plugin.Configuration.NativeConfigWindowWidth, 740, 1400),
             Math.Clamp(plugin.Configuration.NativeConfigWindowHeight, 480, 1000));
