@@ -62,4 +62,4 @@ Every future user-visible change must add an entry to CHANGELOG.md and src/Spher
 
 Use four-part versions in the project, GitHub release tag, package manifest, and Dalamud catalog. Increase the major number for incompatible changes, the minor number for compatible features, and the patch number for fixes. Use zero for the fourth part in ordinary releases.
 
-For example, build `2.1.0.0`, tag it `v2.1.0.0`, and publish it as **SphereBag v2.1.0.0**. When the package is available, set `AssemblyVersion` in `pluginmaster.json` to `2.1.0.0` and point both download URLs to that tag's `latest.zip`.
+Follow the [SphereBag release guide](docs/RELEASING.md) to publish from the merged release commit and verify the package before updating the Dalamud catalog.

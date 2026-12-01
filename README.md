@@ -123,7 +123,9 @@ Multiple search terms are combined with **AND**. Use quotes for phrases and pref
 
 ## Plugin repository distribution
 
-The normal Dalamud installer requires a publicly reachable ZIP and a separately hosted JSON repository file. SphereBag provides this repository metadata in [`pluginmaster.json`](pluginmaster.json).
+To publish an official SphereBag release and update its Dalamud custom catalog, follow the [SphereBag release guide](docs/RELEASING.md).
+
+To host a separate custom repository, publish the package and repository JSON at public HTTPS URLs.
 
 1. Publish `artifacts\latest.zip` as a release asset or on an HTTPS host.
 2. Generate the repository file using the direct download URL:
