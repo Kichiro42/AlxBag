@@ -13,6 +13,9 @@ internal static class ProjectInfo
 
     public static readonly (string Version, string Date, string[] Changes)[] Changelog =
     [
+        ("2.1.1.0", "2026-12-01", [
+            "Updated the SphereBag Settings subtitle to identify the Inventory, Retainer, and Saddlebag windows.",
+        ]),
         ("2.1.0.0", "2026-12-01", [
             "Added a Recent Items section with a green highlight and controls to clear a bag or an individual item.",
             "Added separate window and item layout controls for Inventory, Retainer, and Saddlebag in General settings.",
