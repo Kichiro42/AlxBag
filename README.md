@@ -1,5 +1,7 @@
 # SphereBag
 
+![SphereBag](assets/spherebag.png)
+
 SphereBag is a native, categorized inventory for **Final Fantasy XIV** on XIVLauncher / Dalamud. The current development build targets Windows x64, Dalamud API 15 and .NET 10.
 
 Open the inventory with `/spherebag` and settings with `/spherebag config`. This README describes the development build. The custom repository installs the published version listed in [pluginmaster.json](pluginmaster.json).
