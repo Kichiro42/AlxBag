@@ -168,3 +168,5 @@ SphereBag is an unofficial, fan-made plugin for **FINAL FANTASY XIV**. It is not
 SphereBag is distributed through a third-party Dalamud custom repository. Support is provided by the SphereBag project through [GitHub Issues](https://github.com/Kichiro42/SphereBag/issues); the Dalamud team does not provide support or security review for this plugin. This project was created with the assistance of AI tools.
 
 FINAL FANTASY XIV and related names are trademarks of Square Enix Holdings Co., Ltd. Screenshots may contain FINAL FANTASY XIV game assets owned by Square Enix.
+
+[![SphereBag package downloads](https://img.shields.io/github/downloads/Kichiro42/SphereBag/latest.zip?displayAssetName=false)](https://github.com/Kichiro42/SphereBag/releases)
