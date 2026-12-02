@@ -8,7 +8,8 @@ Open the inventory with `/spherebag` and settings with `/spherebag config`.
 
 ## Inventory, Retainer and Saddlebag
 
-- **Three windows.** The main inventory can show bags, Armoury Chest, equipped gear and loaded storage sources. Dedicated Retainer and Saddlebag windows provide their own views. The Saddlebag window can show normal and Premium storage together or individually.
+- **Inventory sources.** Use the source dropdown in the main inventory to select any combination of bags, Armoury Chest, equipped gear and loaded storage. Main and Compact share the selection. The dedicated Retainer window shows the active retainer. The Saddlebag window can show normal and Premium storage together or individually.
+- **Key items and crystals.** In Main, **Key Items & Crystals** sits beside the source dropdown. In Compact, it sits to the right of **All categories**. Open it to see your key items first, followed by empty slots, and a table of shard, crystal and cluster counts for each element. In the Retainer window, **Crystals** shows the active retainer's counts.
 - **Independent views.** Each window saves its own sort field, Asc/Desc direction, item layout and Main/Compact selection per profile. Main view has a category sidebar. Compact view uses dropdowns for navigation. Both support Grid, Icon grid, List and Icon list.
 - **Categories and search.** Rename or disable automatic categories, create custom categories with search rules, and organize items with favorites and manual assignments. Retainers can use separate categories and rules. Recent Items is a category and can also be searched with `new`.
 - **Native item controls.** Use the game's context menu, drag supported items to a hotbar or between supported slots, and see occupied slots and free slots in separate scroll areas.
@@ -89,7 +90,7 @@ Multiple search terms are combined with **AND**. Use quotes for phrases and pref
 
 ## Limitations and testing
 
-SphereBag reads live inventory data. Retainer and Saddlebag contents are available once the game has loaded them. Open the **Crystals** and **Key Items** tabs in the FFXIV inventory to see their dedicated contents. The Retainer's dedicated crystal stock is available in the FFXIV Retainer inventory.
+SphereBag reads live inventory data. Retainer and Saddlebag contents are available once the game has loaded them.
 
 Use the [in-game test plan](docs/IN_GAME_TESTS.md) to verify UI behavior, item transfers and hotbar drops in FFXIV.
 

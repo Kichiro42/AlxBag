@@ -44,6 +44,60 @@ public sealed class ItemActions : IDisposable
 
     public bool IsNativeInventoryOpen => BagInventoryAddons.Any(name => gui.GetAddonByName(name).IsVisible);
 
+    internal bool TryOpenNativeContext(SpecialInventorySlot item, InventoryType container) =>
+        TryOpenNativeContext(SpecialItemEntry(item, container));
+
+    internal bool TryUseKeyItem(SpecialInventorySlot item) => TryUse(SpecialItemEntry(item, InventoryType.KeyItems));
+
+    internal bool IsCurrent(SpecialInventorySlot item, InventoryType container) =>
+        item.HasItem && TryValidate(SpecialItemEntry(item, container), out _, reportFailure: false);
+
+    internal unsafe void RequestCrystalTransfer(InventoryType source, uint itemId, int slot, int referenceSlot)
+    {
+        if (disposed || interaction.IsActive || !client.IsLoggedIn) return;
+        var retainers = RetainerManager.Instance();
+        if (retainers == null || retainers->GetActiveRetainer() == null) return;
+        var retainerId = retainers->LastSelectedRetainerId;
+        _ = framework.RunOnTick(() => OpenCrystalTransfer(source, itemId, slot, referenceSlot, retainerId),
+            delayTicks: 1);
+    }
+
+    private unsafe void OpenCrystalTransfer(InventoryType source, uint itemId, int slot, int referenceSlot, ulong retainerId)
+    {
+        if (disposed || interaction.IsActive || !client.IsLoggedIn) return;
+        var retainers = RetainerManager.Instance();
+        var agent = AgentRetainer.Instance();
+        if (retainers == null || retainers->GetActiveRetainer() == null ||
+            retainers->LastSelectedRetainerId != retainerId || agent == null || !agent->IsAgentActive() ||
+            !InventoryContainers.IsLoaded((int)InventoryType.Crystals) ||
+            !InventoryContainers.IsLoaded((int)InventoryType.RetainerCrystals))
+            return;
+
+        foreach (ref readonly var stack in inventory.GetInventoryItems((GameInventoryType)source))
+        {
+            if ((stack.InventorySlot != slot && stack.InventorySlot != referenceSlot) ||
+                stack.IsEmpty || stack.ItemId != itemId || stack.Quantity <= 0)
+                continue;
+
+            // AgentRetainer's quantity commands open the same native dialog as the game UI.
+            const ulong retrieveQuantity = 3;
+            const ulong entrustQuantity = 4;
+            BeginInteraction(expectingMenu: true);
+            agent->InventoryContextEvent.HandleCallback(stack.InventorySlot, source, 0,
+                source == InventoryType.Crystals ? entrustQuantity : retrieveQuantity);
+            return;
+        }
+    }
+
+    private static InventoryEntry SpecialItemEntry(SpecialInventorySlot item, InventoryType container) => new()
+    {
+        Source = container == InventoryType.RetainerCrystals ? InventorySource.Retainer : InventorySource.Bags,
+        Container = (int)container,
+        Slot = item.Slot,
+        ItemId = item.ItemId,
+        Quantity = item.Quantity,
+    };
+
     /// <returns>True when opened, or queued for validation on the framework thread.</returns>
     internal bool TryOpenNativeContext(InventoryEntry entry)
     {
@@ -133,26 +187,31 @@ public sealed class ItemActions : IDisposable
         }
     }
 
-    private bool TryValidate(InventoryEntry entry, out uint liveItemId)
+    private bool TryValidate(InventoryEntry entry, out uint liveItemId, bool reportFailure = true)
     {
         liveItemId = 0;
-        if (!client.IsLoggedIn || !InventoryContainers.BelongsTo(entry.Source, entry.Container) ||
+        var keyItems = entry.Container == (int)InventoryType.KeyItems && entry.Source == InventorySource.Bags;
+        var crystals = (entry.Source, (InventoryType)entry.Container) is
+            (InventorySource.Bags, InventoryType.Crystals) or (InventorySource.Retainer, InventoryType.RetainerCrystals);
+        if (!client.IsLoggedIn || (!keyItems && !crystals && !InventoryContainers.BelongsTo(entry.Source, entry.Container)) ||
             !InventoryContainers.IsLoaded(entry.Container))
-            return Fail("This bag is not currently loaded.");
+            return reportFailure && Fail("This bag is not currently loaded.");
 
         foreach (ref readonly var current in inventory.GetInventoryItems((GameInventoryType)entry.Container))
         {
             if (current.InventorySlot != entry.Slot)
                 continue;
-            if (!current.IsEmpty && current.BaseItemId == entry.ItemId && current.IsHq == entry.IsHq &&
-                current.IsCollectable == entry.IsCollectable && current.Quantity == entry.Quantity)
+            if (!current.IsEmpty && current.Quantity == entry.Quantity &&
+                (keyItems || crystals ? current.ItemId == entry.ItemId :
+                    current.BaseItemId == entry.ItemId && current.IsHq == entry.IsHq &&
+                    current.IsCollectable == entry.IsCollectable))
             {
                 liveItemId = current.ItemId;
                 return true;
             }
             break;
         }
-        return Fail("The inventory slot changed. Click again after the inventory refreshes.");
+        return reportFailure && Fail("The inventory slot changed. Click again after the inventory refreshes.");
     }
 
     private void BeginInteraction(bool expectingMenu) =>

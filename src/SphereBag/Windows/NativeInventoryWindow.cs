@@ -52,7 +52,6 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
     private const float FooterPaddingAndHelpHeight = 26;
     private const string AllCategoriesId = "__all_categories";
     private const string FreeSlotsCategoryId = "__free_slots";
-    private const string AllSourcesLabel = "All enabled";
     private const string AllSaddlebagsLabel = "All saddlebags";
 
     private readonly InventoryService inventory;
@@ -74,12 +73,16 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
     private TextButtonNode? sortDirectionButton;
     private TextDropDownNode? viewDropdown;
     private TextButtonNode? windowViewButton;
+    private TextButtonNode? specialInventoryButton;
+    private NativeSpecialInventoryPanel? specialInventoryPanel;
+    private bool showingSpecialInventory;
+    private long nextSpecialInventoryRefresh;
     private NativeInventoryFooter? inventoryFooter;
     private TextNode? interactionHelp;
     private CircleButtonNode? settingsButton;
     private TextDropDownNode? sourceDropdown;
+    private NativeInventorySourceDropDown? playerSourceDropdown;
     private CategoryDropDown? categoryDropdown;
-    private readonly Dictionary<InventorySource, CheckboxNode> sourceCheckboxes = [];
     private NativeCategorySidebar? categorySidebar;
     private NativeSidebarSplitter? sidebarSplitter;
     private NativeResizeHandle? resizeHandle;
@@ -143,6 +146,8 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
     {
         public CategoryDropDown()
         {
+            // Wheel events at the edge of a row can hit the popup backdrop.
+            DropDownFocusCollisionNode.RemoveEvent(AtkEventType.MouseWheel);
             OptionListNode.OnOptionSelected += option =>
             {
                 OnOptionSelected?.Invoke(option);
@@ -224,12 +229,12 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
     }
 
     internal bool CanReplaceDefaultWindow(InventorySource source) => setupComplete && !isDisposed && IsOpen &&
-        displayedSources?.Contains(source) == true && inventory.Capacity.ContainsKey(source);
+        inventory.Capacity.ContainsKey(source) && (showingSpecialInventory
+            ? source == (fixedSource ?? InventorySource.Bags)
+            : displayedSources?.Contains(source) == true);
 
     internal bool HasBagsSelected => fixedSource is null &&
-        (IsMainView || sourceSelection == AllSourcesLabel
-            ? Preferences.IncludedSources.Contains(InventorySource.Bags)
-            : sourceSelection == SourceLabel(InventorySource.Bags));
+        (showingSpecialInventory || Preferences.IncludedSources.Contains(InventorySource.Bags));
 
     protected override void OnRequestedUpdate(AtkUnitBase* addon, NumberArrayData** numberArrays, StringArrayData** stringArrays)
     {
@@ -255,8 +260,13 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
                 refreshItemsPending = true;
             }
             var now = Environment.TickCount64;
-            if (now >= nextCurrencyRefresh && IsOpen && !isDisposed && !IsGameDragActive)
-                RefreshFooterCurrencies(now);
+            if (IsOpen && !isDisposed && !IsGameDragActive)
+            {
+                if (showingSpecialInventory && now >= nextSpecialInventoryRefresh)
+                    RefreshSpecialInventory(now);
+                else if (!showingSpecialInventory && now >= nextCurrencyRefresh)
+                    RefreshFooterCurrencies(now);
+            }
             if (refreshItemsPending && !isDisposed && IsOpen && scrollingContent is not null)
                 RefreshItems();
             base.OnUpdate(addon);
@@ -302,6 +312,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
     protected override void OnHide(AtkUnitBase* addon)
     {
         setupComplete = false;
+        if (showingSpecialInventory) specialInventoryPanel?.HideTooltip();
         ReportClose();
         base.OnHide(addon);
     }
@@ -408,6 +419,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
 
     internal void SetSearch(string query)
     {
+        if (showingSpecialInventory) ShowSpecialInventory(false);
         search = query;
         if (searchInput is not null) searchInput.String = query;
         refreshItemsPending = true;
@@ -498,6 +510,17 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         };
         windowViewButton.AttachNode(this);
 
+        if (fixedSource is null or InventorySource.Retainer)
+        {
+            specialInventoryButton = new TextButtonNode
+            {
+                Size = new Vector2(fixedSource is null ? 150 : 94, 30),
+                String = fixedSource is null ? "Key Items & Crystals" : "Crystals",
+                OnClick = () => ShowSpecialInventory(!showingSpecialInventory),
+            };
+            specialInventoryButton.AttachNode(this);
+        }
+
         settingsButton = new CircleButtonNode
         {
             Position = ContentStartPosition + new Vector2(714, 5),
@@ -508,43 +531,31 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         };
         settingsButton.AttachNode(this);
 
-        sourceDropdown = new TextDropDownNode
+        if (fixedSource is { } storageSource)
         {
-            Position = ContentStartPosition + new Vector2(8, 4 + ToolbarRowSpacing),
-            Size = new Vector2(190, 30),
-            MaxListOptions = fixedSource == InventorySource.Saddlebag ? 3 : fixedSource is null ? 7 : 1,
-            Options = fixedSource switch
+            sourceDropdown = new TextDropDownNode
             {
-                null => [AllSourcesLabel, "Bags", "Armoury", "Equipped", "Saddlebag", "Premium Saddlebag", "Retainer"],
-                InventorySource.Saddlebag => [AllSaddlebagsLabel, "Saddlebag", "Premium Saddlebag"],
-                _ => [SourceLabel(fixedSource.Value)],
-            },
-            OnOptionSelected = option =>
-            {
-                if (fixedSource is not null and not InventorySource.Saddlebag) return;
-                sourceSelection = option;
-                selectedCategoryId = AllCategoriesId;
-                RefreshItems();
-            },
-        };
-        sourceDropdown.AttachNode(this);
-        sourceDropdown.SelectedOption = sourceSelection;
-
-        if (fixedSource is null)
-        {
-            foreach (var source in Enum.GetValues<InventorySource>())
-            {
-                var capturedSource = source;
-                var checkbox = new CheckboxNode
+                Size = new Vector2(190, 30),
+                MaxListOptions = storageSource == InventorySource.Saddlebag ? 3 : 1,
+                Options = storageSource == InventorySource.Saddlebag
+                    ? [AllSaddlebagsLabel, "Saddlebag", "Premium Saddlebag"]
+                    : [SourceLabel(storageSource)],
+                OnOptionSelected = option =>
                 {
-                    Size = new Vector2(90, 24),
-                    String = SourceLabel(source),
-                    IsChecked = Preferences.IncludedSources.Contains(source),
-                    OnClick = enabled => ToggleSource(capturedSource, enabled),
-                };
-                checkbox.AttachNode(this);
-                sourceCheckboxes[source] = checkbox;
-            }
+                    if (storageSource != InventorySource.Saddlebag) return;
+                    sourceSelection = option;
+                    selectedCategoryId = AllCategoriesId;
+                    RefreshItems();
+                },
+            };
+            sourceDropdown.AttachNode(this);
+            sourceDropdown.SelectedOption = sourceSelection;
+        }
+        else
+        {
+            playerSourceDropdown = new NativeInventorySourceDropDown(ToggleSource);
+            playerSourceDropdown.SetSelection(Preferences.IncludedSources);
+            playerSourceDropdown.AttachNode(this);
         }
 
         categoryDropdown = new CategoryDropDown
@@ -571,6 +582,56 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         }
     }
 
+    private void ShowSpecialInventory(bool show)
+    {
+        if (specialInventoryButton is null || IsGameDragActive) return;
+        if (show)
+        {
+            HideItemTooltip();
+            sortDropdown?.Collapse(false);
+            sourceDropdown?.Collapse(false);
+            playerSourceDropdown?.Collapse(false);
+            categoryDropdown?.Collapse(false);
+            viewDropdown?.Collapse(false);
+            if (specialInventoryPanel is null)
+            {
+                specialInventoryPanel = new NativeSpecialInventoryPanel(actions, fixedSource == InventorySource.Retainer);
+                specialInventoryPanel.AttachNode(this);
+            }
+        }
+
+        showingSpecialInventory = show;
+        NodeBase?[] itemNodes = [searchInput, sortDropdown, sortDirectionButton, viewDropdown, windowViewButton,
+            sourceDropdown, playerSourceDropdown, categoryDropdown, categorySidebar, sidebarSplitter, scrollingContent, freeSlotContent,
+            backgroundDropTarget, inventoryFooter, interactionHelp];
+        foreach (var node in itemNodes)
+            if (node is not null) node.IsVisible = !show;
+
+        if (specialInventoryPanel is not null)
+        {
+            if (!show) specialInventoryPanel.HideTooltip();
+            specialInventoryPanel.IsVisible = show;
+        }
+        specialInventoryButton.String = show ? "Items" : fixedSource is null ? "Key Items & Crystals" : "Crystals";
+        ApplyResponsiveLayout();
+        if (show)
+        {
+            RefreshSpecialInventory(Environment.TickCount64);
+            specialInventoryPanel?.ScrollToTop();
+        }
+        else RefreshItems();
+    }
+
+    private void RefreshSpecialInventory(long now)
+    {
+        nextSpecialInventoryRefresh = now + 500;
+        var retainer = fixedSource == InventorySource.Retainer;
+        var snapshot = plugin.CanUseGameInventory && (!retainer || plugin.IsRetainerSessionOpen)
+            ? plugin.SpecialInventory.Read(retainer)
+            : SpecialInventorySnapshot.Unavailable;
+        specialInventoryPanel?.Bind(snapshot);
+    }
+
     private void RefreshFooterCurrencies(long now)
     {
         nextCurrencyRefresh = now + 1000;
@@ -594,6 +655,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
             return;
         }
         refreshItemsPending = false;
+        if (showingSpecialInventory) return;
         displayedSources = null;
 
         var view = WindowView;
@@ -603,8 +665,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
             sortDirectionButton.String = view.Descending ? "Desc" : "Asc";
         if (viewDropdown is not null && viewDropdown.SelectedOption != NativeViewLabel(view.ViewMode))
             viewDropdown.SelectedOption = NativeViewLabel(view.ViewMode);
-        foreach (var (source, checkbox) in sourceCheckboxes)
-            checkbox.IsChecked = Preferences.IncludedSources.Contains(source);
+        playerSourceDropdown?.SetSelection(Preferences.IncludedSources);
 
         var selectedSources = GetSelectedSources();
         var selectedEntries = inventory.Entries.Where(entry => selectedSources.Contains(entry.Source)).ToArray();
@@ -616,8 +677,8 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         var saddlebagWindow = fixedSource == InventorySource.Saddlebag && hasSaddlebagSession;
         var armouryWindow = fixedSource == InventorySource.Armory && plugin.IsArmourySessionOpen;
         var equippedWindow = fixedSource == InventorySource.Equipped && plugin.IsEquippedSessionOpen;
-        var retainerOnly = (fixedSource == InventorySource.Retainer ||
-            sourceSelection == SourceLabel(InventorySource.Retainer)) && inventory.IsRetainerOpen;
+        var retainerOnly = selectedSources.Count == 1 && selectedSources.Contains(InventorySource.Retainer)
+            && inventory.IsRetainerOpen;
         freeSlotsSource = retainerOnly ? InventorySource.Retainer :
             saddlebagWindow && sourceSelection == SourceLabel(InventorySource.PremiumSaddlebag)
                 ? InventorySource.PremiumSaddlebag :
@@ -877,26 +938,14 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
 
     private IReadOnlySet<InventorySource> GetSelectedSources()
     {
-        if (fixedSource is null && IsMainView)
+        if (fixedSource is not { } source)
             return new HashSet<InventorySource>(Preferences.IncludedSources);
-        if (fixedSource is { } source)
-        {
-            if (source == InventorySource.Saddlebag)
-            {
-                if (sourceSelection == AllSaddlebagsLabel)
-                    return new HashSet<InventorySource> { InventorySource.Saddlebag, InventorySource.PremiumSaddlebag };
-                return Enum.GetValues<InventorySource>()
-                    .Where(value => SourceLabel(value) == sourceSelection)
-                    .ToHashSet();
-            }
+        if (source != InventorySource.Saddlebag)
             return new HashSet<InventorySource> { source };
-        }
-        if (sourceSelection == AllSourcesLabel)
-            return new HashSet<InventorySource>(Preferences.IncludedSources);
-
-        return Enum.GetValues<InventorySource>()
-            .Where(source => SourceLabel(source) == sourceSelection)
-            .ToHashSet();
+        if (sourceSelection == AllSaddlebagsLabel)
+            return new HashSet<InventorySource> { InventorySource.Saddlebag, InventorySource.PremiumSaddlebag };
+        return new HashSet<InventorySource> { sourceSelection == SourceLabel(InventorySource.PremiumSaddlebag)
+            ? InventorySource.PremiumSaddlebag : InventorySource.Saddlebag };
     }
 
     private BagPreferences CreateCategoryPreferences(IReadOnlySet<InventorySource> selectedSources, InventoryWindowView view) => new()
@@ -925,8 +974,11 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
 
         if (options.All(option => option.Id != selectedCategoryId))
             selectedCategoryId = AllCategoriesId;
-        categoryDropdown.Options = options;
-        categoryDropdown.SelectedOption = options.First(option => option.Id == selectedCategoryId);
+        if (!categoryDropdown.Options.SequenceEqual(options))
+            categoryDropdown.Options = options;
+        var selectedOption = options.First(option => option.Id == selectedCategoryId);
+        if (categoryDropdown.SelectedOption != selectedOption)
+            categoryDropdown.SelectedOption = selectedOption;
     }
 
     private void UpdateSidebarOptions(IReadOnlyList<BagGroup> groups, bool showFreeSlots, int freeCount)
@@ -969,23 +1021,27 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         if (viewDropdown is not null) { viewDropdown.Position = new Vector2(x, headerOrigin.Y); x += 132; }
         if (windowViewButton is not null) windowViewButton.Position = new Vector2(x, headerOrigin.Y);
         var secondRowOrigin = ContentStartPosition + new Vector2(8, 4 + ToolbarRowSpacing);
-        if (sourceDropdown is not null)
-        {
-            sourceDropdown.Position = secondRowOrigin;
-            sourceDropdown.IsVisible = !IsMainView || fixedSource is not null;
-        }
-        var sourceX = secondRowOrigin.X;
-        foreach (var source in Enum.GetValues<InventorySource>())
-        {
-            if (!sourceCheckboxes.TryGetValue(source, out var checkbox)) continue;
-            checkbox.IsVisible = IsMainView;
-            checkbox.Position = new Vector2(sourceX, secondRowOrigin.Y + 3);
-            sourceX += checkbox.Width + 10;
-        }
-        if (categoryDropdown is not null)
-            categoryDropdown.Position = secondRowOrigin + new Vector2(198, 0);
         if (settingsButton is not null)
             settingsButton.Position = new Vector2(WindowNode.Width - 62, 6);
+        if (resizeHandle is not null)
+            resizeHandle.Position = new Vector2(WindowNode.Width - 22, WindowNode.Height - 30);
+        if (playerSourceDropdown is not null) playerSourceDropdown.Position = secondRowOrigin;
+        if (sourceDropdown is not null) sourceDropdown.Position = secondRowOrigin;
+        var afterSource = secondRowOrigin + new Vector2(198, 0);
+        if (categoryDropdown is not null)
+            categoryDropdown.Position = afterSource;
+        if (specialInventoryButton is not null)
+        {
+            specialInventoryButton.Position = !IsMainView && categoryDropdown is not null
+                ? afterSource + new Vector2(categoryDropdown.Width + 8, 0) : afterSource;
+            if (showingSpecialInventory && specialInventoryPanel is not null)
+            {
+                var top = specialInventoryButton.Y + specialInventoryButton.Height + 8;
+                specialInventoryPanel.ApplyLayout(new Vector2(headerOrigin.X, top),
+                    new Vector2(available.X - 16, ContentStartPosition.Y + available.Y - top - 24));
+                return;
+            }
+        }
 
         var footerHeight = FooterPaddingAndHelpHeight;
         if (inventoryFooter is not null)
@@ -1058,8 +1114,6 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
                 ContentStartPosition.Y + available.Y - 20);
             interactionHelp.Width = Math.Max(1, available.X - 20);
         }
-        if (resizeHandle is not null)
-            resizeHandle.Position = new Vector2(WindowNode.Width - 22, WindowNode.Height - 30);
         if (windowViewButton is not null)
             windowViewButton.String = IsMainView ? "Compact" : "Main view";
     }
@@ -1101,20 +1155,15 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
 
     private string GetSlotCounterText(IReadOnlySet<InventorySource> selectedSources)
     {
-        if (fixedSource == InventorySource.Saddlebag && sourceSelection == AllSaddlebagsLabel)
+        var used = 0;
+        var total = 0;
+        foreach (var source in selectedSources)
         {
-            var capacities = new[] { InventorySource.Saddlebag, InventorySource.PremiumSaddlebag }
-                .Select(source => inventory.Capacity.TryGetValue(source, out var value) ? value : default)
-                .ToArray();
-            var used = capacities.Sum(value => value.Used);
-            var total = capacities.Sum(value => value.Capacity);
-            return total > 0 ? $"{used}/{total}" : "-/-";
+            if (!inventory.Capacity.TryGetValue(source, out var capacity)) continue;
+            used += capacity.Used;
+            total += capacity.Capacity;
         }
-
-        var source = selectedSources.Count == 1 ? selectedSources.First() : freeSlotsSource;
-        return inventory.Capacity.TryGetValue(source, out var capacity)
-            ? $"{capacity.Used}/{capacity.Capacity}"
-            : "-/-";
+        return total > 0 ? $"{used}/{total}" : "-/-";
     }
 
     private void CompleteWindowResize()
@@ -1344,7 +1393,7 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
 
     private static bool IsEquippedContainer(int container) => container == (int)InventoryType.EquippedItems;
 
-    private static string SourceLabel(InventorySource source) => source switch
+    internal static string SourceLabel(InventorySource source) => source switch
     {
         InventorySource.Bags => "Bags",
         InventorySource.Armory => "Armoury",
@@ -1481,11 +1530,16 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
             if (fixedSource is InventorySource.Armory or InventorySource.Equipped)
                 return;
 
-            var destinationSources = fixedSource == InventorySource.Saddlebag && plugin.IsSaddlebagSessionOpen
-                ? GetSelectedSources().Where(value => value is InventorySource.Saddlebag or InventorySource.PremiumSaddlebag).ToArray()
-                : (fixedSource == InventorySource.Retainer || sourceSelection == SourceLabel(InventorySource.Retainer)) && inventory.IsRetainerOpen
-                    ? [InventorySource.Retainer]
-                    : [InventorySource.Bags];
+            var selectedSources = GetSelectedSources();
+            InventorySource[] destinationSources;
+            if (fixedSource == InventorySource.Saddlebag && plugin.IsSaddlebagSessionOpen)
+                destinationSources = selectedSources.ToArray();
+            else if (selectedSources.Count == 1 && selectedSources.Contains(InventorySource.Retainer) && inventory.IsRetainerOpen)
+                destinationSources = [InventorySource.Retainer];
+            else if (selectedSources.Contains(InventorySource.Bags))
+                destinationSources = [InventorySource.Bags];
+            else
+                return;
             if ((destinationSources.Contains(InventorySource.Bags) && IsBagContainer(source.Container)) ||
                 (destinationSources.Contains(InventorySource.Retainer) && IsRetainerContainer(source.Container)) ||
                 (destinationSources.Any(value => value is InventorySource.Saddlebag or InventorySource.PremiumSaddlebag) &&
@@ -2019,6 +2073,9 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         sortDirectionButton = null;
         viewDropdown = null;
         windowViewButton = null;
+        specialInventoryButton = null;
+        specialInventoryPanel = null;
+        showingSpecialInventory = false;
         inventoryFooter = null;
         interactionHelp = null;
         settingsButton = null;
@@ -2026,8 +2083,8 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         sidebarSplitter = null;
         resizeHandle = null;
         sourceDropdown = null;
+        playerSourceDropdown = null;
         categoryDropdown = null;
-        sourceCheckboxes.Clear();
         categorySidebar = null;
         scrollingContent = null;
         freeSlotContent = null;

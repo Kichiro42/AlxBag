@@ -82,6 +82,7 @@ public sealed partial class Plugin : IDalamudPlugin
 
     internal Configuration Configuration { get; }
     internal GameCurrencyService Currencies { get; }
+    internal SpecialInventoryService SpecialInventory { get; }
     internal bool IsSaddlebagSessionOpen =>
         DefaultInventoryVisibility.SaddlebagAddons.Any(defaultInventoryVisibility.IsOpen);
     internal bool IsArmourySessionOpen =>
@@ -97,6 +98,7 @@ public sealed partial class Plugin : IDalamudPlugin
         Configuration.Normalize();
         PluginInterface.SavePluginConfig(Configuration);
         Currencies = new(Data, Client, Player, Log);
+        SpecialInventory = new(Data, GameInventory);
         defaultInventoryVisibility = new(GameGui);
         inventory = new(GameInventory, Data, Client, Player, GameGui, Framework, Log, defaultInventoryVisibility.IsOpen);
         actions = new(GameInventory, GameGui, Client, Framework, Log);
@@ -558,7 +560,7 @@ public sealed partial class Plugin : IDalamudPlugin
         }
     }
 
-    private bool IsRetainerSessionOpen =>
+    internal bool IsRetainerSessionOpen =>
         retainerLifecycleObserved ? retainerLifecycleOpen : inventory.IsRetainerOpen;
 
     private void UpdateNativeArmouryWindow()
