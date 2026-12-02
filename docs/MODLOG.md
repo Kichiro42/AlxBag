@@ -36,3 +36,12 @@ Research for replacing SphereBag's ImGui-rendered item presentation with FFXIV n
 - The side-by-side trace showed identical payloads and an unlocked `_ActionBar05` slot 5 for both drags. The reference plugin used separate native components for a category and its item grid, with local slot node IDs. SphereBag now uses that structure. Slots remain attached to their grids and are rebound after the game ends a drag.
 - A subsequent failed SphereBag attempt confirmed the new component ancestry and local slot IDs at runtime. The user confirmed that the comparison build using the KamiToolKit binary shipped with the reference plugin placed the item on the hotbar. The regular build now compiles KamiToolKit from that binary's upstream revision and includes the corresponding assets and licenses.
 - The user also confirmed that hotbar drops work with the regular source build. Its log shows the native window opening, item drags, and a discard confirmation request.
+
+## Key item interactions
+
+- The installed client structs describe the hotbar's `KeyItem` drag type as a physical index into the `KeyItems` container. The game resolves it to an `EventItem` when assigned to a hotbar. SphereBag resolves the drag type with `UIGlobals.GetHotbarSlotTypeFromDragDropType`.
+- Key item icons use the same drag component and resource-node clipping as regular inventory slots. Their clicks and drags use the physical slot even when the displayed grid places occupied slots first.
+
+## Crystal inventory symbols
+
+- The installed `ui/uld/InventoryEvent.uld` references the six element symbols and three tier symbols in `ui/uld/Inventory.tex`. Element parts are 40 × 32 at X 0, and tier parts are 48 × 48 at X 40. The elemental texture order is Fire, Wind, Lightning, Ice, Earth, Water. SphereBag reads the texture from the game client when drawing its crystal tables.

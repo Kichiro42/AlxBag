@@ -41,7 +41,8 @@ Use this checklist after building and after FFXIV or Dalamud updates. It documen
 
 - [ ] In `/spherebag native`, search by item name and verify the native slots update while typing.
 - [ ] Verify native search operators such as `hq`, `nq`, `favorite`, `id:`, `ilvl:>=`, `category:`, `source:`, and `-collectable`.
-- [ ] Select **Bags**, **All enabled**, and an individual source; verify displayed items and categories match that selection.
+- [ ] In the inventory source dropdown, select Bags and Armoury together. Verify items from both appear. Switch between Main and Compact and confirm the same sources are checked. Deselect Armoury in Compact and verify that Main now shows only Bags.
+- [ ] In Main, check that **Key Items & Crystals** is immediately to the right of the source dropdown. In Compact, check that the category dropdown sits between them and that selecting a category leaves the selected sources in place.
 - [ ] Select an individual category and **All categories**; verify results and category labels update.
 - [x] Click a category heading to fold and unfold it.
 - [ ] Verify that the item count stays visible, nearby categories move up, and the profile remembers the state after reopening the window.
@@ -63,7 +64,19 @@ Use this checklist after building and after FFXIV or Dalamud updates. It documen
 - [ ] Scroll slowly through the complete native inventory; categories and item rows return without gaps, flicker, or stale icons.
 - [ ] Scroll rapidly from top to bottom and back; the scrollbar range and category positions remain stable.
 
+## Key items and crystals
+
+- [ ] Open **Key Items & Crystals** from both Main and Compact in the inventory. Compare the key item icons and all 18 elemental shard, crystal and cluster counts with the game's **Key Items & Crystals** tab, including any zero counts. With gaps between occupied slots in the game, confirm SphereBag shows all held key items before the empty slots.
+- [ ] With gaps in the original key item slots, select, hover and right-click a displayed key item. Check that the highlight, tooltip and game menu refer to that item. Double-click a usable key item and verify it performs the same action as the game's **Use** command. Drag a hotbar-compatible key item to a hotbar and verify that the intended item is assigned.
+- [ ] Hover and right-click a crystal with a nonzero balance in the player and retainer views. Compare the item details and menu with FFXIV. Drag a player crystal to a supported target and verify that the correct crystal type is picked up.
+- [ ] Drag a crystal onto the matching crystal in the other inventory in both directions. Check that the native amount dialog opens, that Cancel preserves both balances and that OK moves only the chosen quantity.
+- [ ] Open **Crystals** on a retainer with different quantities from the player. Compare the counts with the game's retainer window. Switch to a second retainer and check that the displayed quantities belong to the newly summoned retainer.
+- [ ] Change a crystal quantity while the page is open and verify the corresponding count updates. Resize to the smallest supported window and check that all key items and all six rows of counts remain reachable.
+- [ ] Go back to regular items in each window and verify that the previous item layout, search and category selection are restored.
+
 ## Native interaction and packaging
+
+Use `/spherebag dragdebug` to log the game's inventory grid and sorter state to `/xllog` when diagnosing drag behavior. `/spherebag native` is an alias for `/spherebag`.
 
 - Confirmed in game by the user (2026-11-28): occupied-slot moves work; discard can be canceled or confirmed and the confirmation appears inside the native inventory window (accepted for now); the view refreshes after a successful move.
 - The game may reorder bags immediately after a drop. The exact final slot and visual swap are outside the acceptance criteria for this stage.

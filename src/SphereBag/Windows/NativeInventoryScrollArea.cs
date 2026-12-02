@@ -15,7 +15,11 @@ internal sealed unsafe class NativeInventoryScrollArea : SimpleComponentNode
     private readonly ResNode clip;
 
     public SimpleComponentNode ContentNode { get; }
-    public int ScrollPosition => scrollBar.ScrollPosition;
+    public int ScrollPosition
+    {
+        get => scrollBar.ScrollPosition;
+        set => scrollBar.ScrollPosition = value;
+    }
     public float ViewportHeight => Height;
     public event Action<int>? ViewportChanged;
 

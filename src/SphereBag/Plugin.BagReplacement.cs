@@ -24,7 +24,7 @@ public sealed partial class Plugin
     private bool IsFollowingSaddlebagForBag =>
         redirectedBagStorage == InventorySource.Saddlebag || wasFollowingSaddlebag || IsSaddlebagSessionOpen;
 
-    private bool CanUseGameInventory => Client.IsLoggedIn && Player.IsLoaded &&
+    internal bool CanUseGameInventory => Client.IsLoggedIn && Player.IsLoaded &&
         !Conditions[ConditionFlag.BetweenAreas] && !Conditions[ConditionFlag.BetweenAreas51];
 
     private bool ShouldReplaceDefaultBag => Configuration.Settings is { AutoOpen: true, HideDefaultInventory: true } &&
