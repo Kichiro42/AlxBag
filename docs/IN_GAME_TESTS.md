@@ -65,6 +65,8 @@ Use this checklist after building and after FFXIV or Dalamud updates. It documen
 
 ## Native interaction and packaging
 
+Use `/spherebag dragdebug` to log the game's inventory grid and sorter state to `/xllog` when diagnosing drag behavior. `/spherebag native` is an alias for `/spherebag`.
+
 - Confirmed in game by the user (2026-11-28): occupied-slot moves work; discard can be canceled or confirmed and the confirmation appears inside the native inventory window (accepted for now); the view refreshes after a successful move.
 - The game may reorder bags immediately after a drop. The exact final slot and visual swap are outside the acceptance criteria for this stage.
 - Pressing Escape may close the window. Keeping the window open is optional.

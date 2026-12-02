@@ -57,7 +57,7 @@ Once the package passes those checks, open a catalog PR from the current `origin
 | `DownloadLinkUpdate` | Same direct URL as `DownloadLinkInstall` |
 | `Changelog` | User-facing notes for this release |
 
-Parse the edited JSON and verify that both URLs point to the published asset. Link the release in the catalog PR and merge once the required checks pass. Check that `main` has not already switched to a newer catalog version. The live SphereBag catalog is deployed by merging `pluginmaster.json` to `main`. See [New-PluginRepository.ps1](../scripts/New-PluginRepository.ps1) for generating a catalog for separate hosting.
+Parse the edited JSON and verify that both URLs point to the published asset. Link the release in the catalog PR and merge once the required checks pass. Check that `main` has not already switched to a newer catalog version. The live SphereBag catalog is deployed by merging `pluginmaster.json` to `main`.
 
 After merging, fetch the [public catalog](https://raw.githubusercontent.com/Kichiro42/SphereBag/main/pluginmaster.json) and verify that the SphereBag entry advertises the expected version and that both URLs resolve to the verified ZIP. If the public URL still serves the previous catalog, check `origin/main` and retry the public URL before reporting completion. Report the release link, catalog PR and verified version.
 
@@ -69,3 +69,21 @@ After merging, fetch the [public catalog](https://raw.githubusercontent.com/Kich
 - **The ZIP is missing or fails verification.** Keep the live catalog on its last verified release while diagnosing the workflow. If a catalog update already went live, use a corrective PR to restore the previous version, both URLs and its changelog.
 
 In `v2.1.2.0`, the first run built `2.1.1.0` because the project file still held the old version. The direct push to `main` also lacked its required checks. A corrected project version, successful package run and merged PR restored agreement between the tag, package and catalog. The steps above check those conditions before each publication.
+
+## Host a separate custom repository
+
+Follow [Build locally](../README.md#build-locally) to generate the package and manifest. Run the following steps from the repository root.
+
+1. Publish `artifacts\latest.zip` as a release asset or on a public HTTPS host.
+2. Generate the repository JSON using the direct download URL and the `AssemblyVersion` from the generated manifest.
+
+   ```powershell
+   $releaseUrl = Read-Host 'Direct HTTPS download URL for latest.zip'
+   $releaseVersion = Read-Host 'Version from the packaged SphereBag manifest'
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\New-PluginRepository.ps1 -ReleaseZipUrl $releaseUrl -Version $releaseVersion
+   ```
+
+3. Publish `artifacts\repo.json` at a public HTTPS URL.
+4. Add that URL under **Experimental → Custom Plugin Repositories** in `/xlsettings`, then install SphereBag through `/xlplugins`.
+
+See the [repository generation script](../scripts/New-PluginRepository.ps1) and the [Dalamud manifest and packaging documentation](https://github.com/goatcorp/DalamudPackager).
