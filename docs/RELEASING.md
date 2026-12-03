@@ -32,6 +32,19 @@ $project = [xml]($projectXml -join "`n")
 if ($project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText -cne $version) {
     throw "The project version on $releaseCommit must be $version."
 }
+
+$repositoryChangelog = git show "${releaseCommit}:CHANGELOG.md"
+if ($LASTEXITCODE -ne 0) { throw 'Could not read the repository changelog.' }
+$inGameChangelog = git show "${releaseCommit}:src/SphereBag/ProjectInfo.cs"
+if ($LASTEXITCODE -ne 0) { throw 'Could not read the in-game changelog.' }
+$versionPattern = [regex]::Escape($version)
+# git show returns an array of lines. Join them so -notmatch returns a Boolean.
+if (($repositoryChangelog -join "`n") -notmatch "(?m)^## $versionPattern ") {
+    throw "The repository changelog is missing version $version."
+}
+if (($inGameChangelog -join "`n") -notmatch ('(?m)^\s*\("{0}",' -f $versionPattern)) {
+    throw "The in-game changelog is missing version $version."
+}
 ```
 
 Once the version matches and you have confirmed the tag is available, create and push the annotated tag.
@@ -59,7 +72,22 @@ Once the package passes those checks, open a catalog PR from the current `origin
 
 Parse the edited JSON and verify that both URLs point to the published asset. Link the release in the catalog PR and merge once the required checks pass. Check that `main` has not already switched to a newer catalog version. The live SphereBag catalog is deployed by merging `pluginmaster.json` to `main`.
 
-After merging, fetch the [public catalog](https://raw.githubusercontent.com/Kichiro42/SphereBag/main/pluginmaster.json) and verify that the SphereBag entry advertises the expected version and that both URLs resolve to the verified ZIP. If the public URL still serves the previous catalog, check `origin/main` and retry the public URL before reporting completion. Report the release link, catalog PR and verified version.
+After merging, fetch the [public catalog](https://raw.githubusercontent.com/Kichiro42/SphereBag/main/pluginmaster.json) and compare the SphereBag entry with the verified release version and download URL. Store the response in a variable before piping it to `Where-Object` so PowerShell filters the individual entries in the JSON array.
+
+```powershell
+$verifiedDownloadUrl = '<verified public latest.zip URL>'
+$catalog = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/Kichiro42/SphereBag/main/pluginmaster.json' -ErrorAction Stop
+$entries = @($catalog | Where-Object InternalName -eq 'SphereBag')
+if ($entries.Count -ne 1) { throw 'Expected exactly one SphereBag entry.' }
+$entry = $entries[0]
+if ($entry.AssemblyVersion -cne $version -or
+    $entry.DownloadLinkInstall -cne $verifiedDownloadUrl -or
+    $entry.DownloadLinkUpdate -cne $verifiedDownloadUrl) {
+    throw "The public catalog does not match the verified release $version."
+}
+```
+
+Confirm that the shared download URL is publicly reachable. If the public URL still serves the previous catalog, check `origin/main` and retry the public URL before reporting completion. Report the release link, catalog PR and verified version.
 
 ## Recover a failed release
 
