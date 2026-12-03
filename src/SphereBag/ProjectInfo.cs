@@ -13,6 +13,13 @@ internal static class ProjectInfo
 
     public static readonly (string Version, string Date, string[] Changes)[] Changelog =
     [
+        ("2.2.0.0", "2026-12-03", [
+            "Added Key Items & Crystals to SphereBag Inventory and a dedicated Crystals view to SphereBag Retainer.",
+            "Added item tooltips, context menus and drag-and-drop interactions to the new views, including crystal transfers with a quantity prompt.",
+            "Added editable rules for built-in categories and separate rule priority controls for every category.",
+            "Added manual assignment lists with per-item removal and a dedicated Retainer assignment menu when separate categories are enabled.",
+            "Fixed rule evaluation after a blank first rule and made the last category reachable in the settings dropdown.",
+        ]),
         ("2.1.2.0", "2026-12-01", [
             "Refreshed the SphereBag branding with the icy sphere emblem, frost details and translucent veil motif.",
             "Updated the inventory and coffee support visuals with a cohesive hand-painted material style and softer highlights.",
