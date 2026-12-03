@@ -954,6 +954,8 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         Favorites = Preferences.Favorites,
         CategoryOverrides = Preferences.CategoryOverrides,
         CustomCategories = Preferences.CustomCategories,
+        BuiltInCategoryRules = Preferences.BuiltInCategoryRules,
+        CategoryPriorityOrder = Preferences.CategoryPriorityOrder,
         DisabledCategories = Preferences.DisabledCategories,
         CategoryNames = Preferences.CategoryNames,
         MergeStacks = false,
@@ -1250,25 +1252,10 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
                 if (!Preferences.Favorites.Add(entry.ItemId)) Preferences.Favorites.Remove(entry.ItemId);
             }), 80));
 
-        var categoryMenu = new ContextMenuSubItem
-        {
-            Name = "Assign category",
-            OnClick = () => { },
-            DisplayPriority = 70,
-        };
-        var currentCategory = Preferences.CategoryOverrides.GetValueOrDefault(entry.ItemId);
-        categoryMenu.AddItem(MenuItem(currentCategory is null ? "* Automatic" : "Automatic",
-            () => ApplyOrganizationChange(() => Preferences.CategoryOverrides.Remove(entry.ItemId)), 100));
-        foreach (var category in BuiltInCategories.All
-                     .Select(value => BuiltInCategories.WithName(value, Preferences))
-                     .Concat(Preferences.CustomCategories.Where(value => value.Enabled)
-                         .Select(value => new CategoryDefinition(value.Id, value.Name))))
-        {
-            var captured = category;
-            categoryMenu.AddItem(MenuItem(currentCategory == captured.Id ? $"* {captured.Name}" : captured.Name,
-                () => ApplyOrganizationChange(() => Preferences.CategoryOverrides[entry.ItemId] = captured.Id)));
-        }
-        organizationMenu.AddItem(categoryMenu);
+        var settings = plugin.Configuration.Settings;
+        organizationMenu.AddItem(CreateCategoryAssignmentMenu("Assign category", entry.ItemId, settings, 70));
+        if (settings.SeparateRetainerCategories && settings.RetainerCategories is { } retainerSettings)
+            organizationMenu.AddItem(CreateCategoryAssignmentMenu("Assign retainer category", entry.ItemId, retainerSettings, 65));
 
         if (entry.IsNew)
             organizationMenu.AddItem(MenuItem("Clear recent", () => inventory.ClearNew(entry), 60));
@@ -1302,6 +1289,27 @@ internal sealed unsafe class NativeInventoryWindow : NativeAddon
         organizationMenu.AddItem(MenuItem("Copy item ID",
             () => ImGui.SetClipboardText(entry.ItemId.ToString()), 30));
         organizationMenu.Open();
+    }
+
+    private ContextMenuSubItem CreateCategoryAssignmentMenu(string name, uint itemId, BagPreferences preferences, int priority)
+    {
+        var menu = new ContextMenuSubItem
+        {
+            Name = name,
+            OnClick = () => { },
+            DisplayPriority = priority,
+        };
+        var currentCategory = preferences.CategoryOverrides.GetValueOrDefault(itemId);
+        foreach (var category in BuiltInCategories.All
+                     .Select(value => BuiltInCategories.WithName(value, preferences))
+                     .Concat(preferences.CustomCategories.Where(value => value.Enabled)
+                         .Select(value => new CategoryDefinition(value.Id, value.Name))))
+        {
+            var label = currentCategory == category.Id ? $"* {category.Name}" : category.Name;
+            menu.AddItem(MenuItem(label,
+                () => ApplyOrganizationChange(() => preferences.CategoryOverrides[itemId] = category.Id)));
+        }
+        return menu;
     }
 
     private static ContextMenuItem MenuItem(string name, Action onClick, int priority = 0, bool isEnabled = true) => new()

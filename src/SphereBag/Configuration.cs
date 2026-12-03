@@ -64,12 +64,16 @@ public sealed class Configuration : IPluginConfiguration
         settings.Favorites ??= [];
         settings.CategoryOverrides ??= [];
         settings.CustomCategories ??= [];
+        settings.BuiltInCategoryRules ??= [];
+        settings.CategoryPriorityOrder ??= [];
         settings.CollapsedCategories ??= [];
         settings.CategoryNames ??= [];
         settings.DisabledCategories ??= [];
         settings.FooterCurrencies = CurrencyIds.NormalizeSelection(settings.FooterCurrencies);
         settings.RetainerCategories ??= new() { IsRetainerProfile = true };
         settings.RetainerCategories.IsRetainerProfile = true;
+        settings.RetainerCategories.BuiltInCategoryRules ??= [];
+        settings.RetainerCategories.CategoryPriorityOrder ??= [];
         settings.CustomCategories = settings.CustomCategories.Where(c => c is not null).ToList();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var category in settings.CustomCategories)

@@ -5,6 +5,9 @@ var tests = new (string Name, Action Run)[]
     ("Quantities and qualities stay correct when merging across containers", MergeStacks),
     ("Equipment and collectables preserve individual instances", PreserveInstances),
     ("Manual assignments, custom rules and favorites have explicit precedence", RulePrecedence),
+    ("A blank first rule does not block later custom rules", LaterCustomRule),
+    ("Added rules for built-in categories override automatic matches", BuiltInRulePrecedence),
+    ("Category priority changes matching without changing display order", IndependentCategoryPriority),
     ("Quoted terms, negation and numeric filters compose", SearchFilters),
     ("Malformed search input stays safe and deterministic", MalformedSearch),
     ("Source filters exclude hidden storage before merging", SourceFilters),
@@ -224,6 +227,72 @@ static void RulePrecedence()
     settings.CustomCategories.Clear();
     Check(Organizer.Build([Item()], settings).Single(g => g.CategoryId == "favorites").CategoryId == "favorites", "Favorites must beat built-in categories.");
 }
+static void LaterCustomRule()
+{
+    var settings = new BagPreferences();
+    var item = Item() with { Name = "Black Star", UiCategoryId = 47, SearchCategoryId = 46 };
+    var sell = new CategoryRule { Id = "sell", Name = "Sell", Query = "", Rules = ["", "Black Star"] };
+    settings.CustomCategories.Add(sell);
+    Check(Organizer.Build([item], settings).Single().CategoryId == sell.Id,
+        "A matching second rule must beat the built-in Crafting Materials category.");
+
+    settings.CategoryOverrides[item.ItemId] = BuiltInCategories.CraftingMaterials.Id;
+    Check(Organizer.Build([item], settings).Single().CategoryId == BuiltInCategories.CraftingMaterials.Id,
+        "A manual assignment to Crafting Materials must still beat the custom rule.");
+}
+
+static void BuiltInRulePrecedence()
+{
+    var settings = new BagPreferences();
+    var item = Item() with { Name = "Black Star", UiCategoryId = 47, SearchCategoryId = 46 };
+    var crafting = BuiltInCategories.CraftingMaterials.Id;
+    var armor = BuiltInCategories.Armor.Id;
+    var weapons = BuiltInCategories.Weapons.Id;
+    string CategoryId() => Organizer.Build([item], settings).Single().CategoryId;
+
+    Check(CategoryId() == crafting, "Automatic classification should apply without an added rule.");
+    settings.BuiltInCategoryRules[armor] = ["", "Black Star"];
+    Check(CategoryId() == armor, "A matching added rule must override automatic classification.");
+    settings.BuiltInCategoryRules[weapons] = ["Black Star"];
+    Check(CategoryId() == weapons, "Overlapping built-in rules must follow the displayed built-in order.");
+    settings.DisabledCategories.Add(weapons);
+    Check(CategoryId() == armor, "Disabled built-in categories must skip their added rules.");
+    settings.CustomCategories.Add(new() { Id = "sell", Name = "Sell", Query = "Black Star" });
+    Check(CategoryId() == "sell", "Rules for custom categories must retain priority.");
+    settings.CategoryOverrides[item.ItemId] = crafting;
+    Check(CategoryId() == crafting, "A manual assignment must still win.");
+    settings.CategoryOverrides.Clear();
+    settings.CustomCategories.Clear();
+    settings.BuiltInCategoryRules.Remove(armor);
+    Check(CategoryId() == crafting, "Removing the last applicable added rule must restore automatic classification.");
+}
+
+static void IndependentCategoryPriority()
+{
+    var settings = new BagPreferences();
+    var armor = BuiltInCategories.Armor.Id;
+    var sell = new CategoryRule { Id = "sell", Name = "Sell", Query = "Black Star" };
+    settings.CustomCategories.Add(sell);
+    settings.BuiltInCategoryRules[armor] = ["Black Star"];
+    var contested = Item() with { Name = "Black Star" };
+    var displayedItems = new[] { contested, Item(id: 101, slot: 1), Item(id: 102, slot: 2) };
+    settings.CategoryOverrides[101] = sell.Id;
+    settings.CategoryOverrides[102] = armor;
+
+    Check(Organizer.Build(displayedItems, settings).Single(group => group.CategoryId == sell.Id).Items.Count == 2,
+        "Existing profiles should still evaluate custom categories first.");
+    settings.CategoryPriorityOrder = [armor, sell.Id];
+    settings = System.Text.Json.JsonSerializer.Deserialize<BagPreferences>(
+        System.Text.Json.JsonSerializer.Serialize(settings))!;
+    var groups = Organizer.Build(displayedItems, settings);
+    Check(groups.Select(group => group.CategoryId).SequenceEqual(new[] { sell.Id, armor }),
+        "Moving Armor above Sell in rule priority must preserve their inventory display order.");
+    Check(groups[1].Items.Count == 2, "The higher ranked built-in rule must take the contested item.");
+    settings.CategoryOverrides[contested.ItemId] = sell.Id;
+    Check(Organizer.Build(displayedItems, settings)[0].Items.Count == 2,
+        "A direct assignment must keep priority over a rule in a higher ranked category.");
+}
+
 static void SearchFilters()
 {
     var settings = new BagPreferences { Favorites = [100] };
