@@ -23,7 +23,9 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
 
     private readonly Plugin plugin;
     private readonly List<ConfigPage> pages = [];
-    private TabBarNode? tabBar;
+    private readonly List<TabBarRadioButtonNode> tabs = [];
+    private const string CategoriesTabLabel = "Categories & Rules";
+    private SimpleComponentNode? tabBar;
     private NativeResizeHandle? resizeHandle;
     private Vector2 lastLayoutSize;
     private readonly List<(InventorySource Source, string Label, TextButtonNode Window, TextButtonNode Layout)>
@@ -71,17 +73,18 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
         if (WindowNode is not null)
             WindowNode.EnableResizing = false;
 
-        tabBar = new TabBarNode
+        tabBar = new SimpleComponentNode
         {
             Position = ContentStartPosition + new Vector2(6, 6),
             Size = new Vector2(ContentSize.X - 12, 28),
+            DisableCollisionNode = true,
         };
         tabBar.AttachNode(this);
 
         AddPage("General", BuildGeneralPage, 744);
         profilesPage = AddPage("Profiles", 290);
         BuildProfilesPage(profilesPage.Content);
-        AddCategoryPage("Categories", isRetainer: false);
+        AddCategoryPage(CategoriesTabLabel, isRetainer: false);
         AddCategoryPage("Retainer", isRetainer: true);
         var currencyPage = AddPage("Currency", 1);
         currencyPage.Currencies = new CurrencyEditor(plugin, this, currencyPage.Scroller);
@@ -114,6 +117,7 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
     protected override void OnFinalize(AtkUnitBase* addon)
     {
         tabBar = null;
+        tabs.Clear();
         resizeHandle = null;
         lastLayoutSize = Vector2.Zero;
         pages.Clear();
@@ -197,7 +201,13 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
         scroller.AttachNode(this);
         var page = new ConfigPage(scroller, scroller.ContentNode, minimumContentHeight);
         pages.Add(page);
-        tabBar!.AddTab(label, () => SwitchPage(index));
+        var tab = new TabBarRadioButtonNode
+        {
+            String = label,
+            OnClick = () => SwitchPage(index),
+        };
+        tab.AttachNode(tabBar!);
+        tabs.Add(tab);
         return page;
     }
 
@@ -207,6 +217,8 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
         for (var index = 0; index < pages.Count; index++)
         {
             var page = pages[index];
+            var tab = tabs[index];
+            tab.IsChecked = tab.IsSelected = index == selected;
             if (index != selected)
             {
                 page.Editor?.CloseDropdown();
@@ -230,6 +242,16 @@ internal sealed unsafe partial class NativeConfigWindow : NativeAddon
         {
             tabBar.Position = ContentStartPosition + new Vector2(6, 6);
             tabBar.Size = new Vector2(Math.Max(1, ContentSize.X - 12), 28);
+            const float categoriesExtraWidth = 48;
+            var standardWidth = (tabBar.Width - categoriesExtraWidth) / tabs.Count;
+            var x = -5f;
+            foreach (var tab in tabs)
+            {
+                var width = standardWidth + (tab.String == CategoriesTabLabel ? categoriesExtraWidth : 0);
+                tab.Position = new Vector2(x, 0);
+                tab.Size = new Vector2(width + 5, tabBar.Height);
+                x += width;
+            }
         }
 
         var pageSize = new Vector2(Math.Max(1, ContentSize.X - 20), Math.Max(1, ContentSize.Y - 56));

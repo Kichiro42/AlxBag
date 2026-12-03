@@ -10,7 +10,7 @@ public static class Organizer
             .Select(c => BuiltInCategories.WithName(c, preferences))
             .Where(c => !preferences.DisabledCategories.Contains(c.Id) || c.Id == BuiltInCategories.Other.Id)
             .ToDictionary(c => c.Id, StringComparer.Ordinal);
-        var customRules = new List<(CategoryRule Rule, IReadOnlyList<IReadOnlyList<string>> Rules)>();
+        var customRules = new Dictionary<string, IReadOnlyList<IReadOnlyList<string>>>(StringComparer.Ordinal);
         var order = new Dictionary<string, int>(StringComparer.Ordinal) { [BuiltInCategories.Favorites.Id] = 0 };
         var rank = 1;
         foreach (var category in preferences.CustomCategories)
@@ -19,15 +19,18 @@ public static class Organizer
                 categories.ContainsKey(category.Id)) continue;
             categories.Add(category.Id, new CategoryDefinition(category.Id, category.Name));
             order[category.Id] = rank++;
-            if (category.Enabled && !string.IsNullOrWhiteSpace(category.Query))
-            {
-                var queries = category.Rules.Count > 0 ? category.Rules : [category.Query];
-                var rules = queries.Select(SearchQuery.Tokenize).Where(t => t.Count > 0).ToArray();
-                if (rules.Length > 0) customRules.Add((category, rules));
-            }
+            if (category.Enabled)
+                AddRules(category.Id, category.Rules.Count > 0 ? category.Rules : [category.Query]);
         }
         foreach (var category in BuiltInCategories.All)
+        {
             if (!order.ContainsKey(category.Id)) order[category.Id] = rank++;
+            if ((category.Id == BuiltInCategories.Other.Id || !preferences.DisabledCategories.Contains(category.Id)) &&
+                preferences.BuiltInCategoryRules.TryGetValue(category.Id, out var queries) && queries is not null)
+                AddRules(category.Id, queries);
+        }
+        var prioritizedRules = preferences.GetCategoryPriorityOrder()
+            .Where(customRules.ContainsKey).Select(id => (Id: id, Rules: customRules[id])).ToArray();
         if (preferences.ShowRecentItems)
         {
             categories[BagPreferences.RecentCategoryId] = new(BagPreferences.RecentCategoryId, "Recent Items");
@@ -48,8 +51,8 @@ public static class Organizer
                 assigned != BagPreferences.RecentCategoryId && categories.ContainsKey(assigned))
                 categoryId = assigned;
             if (categoryId is null)
-                foreach (var (rule, rules) in customRules)
-                    if (rules.Any(terms => SearchQuery.Matches(item, preferences, terms))) { categoryId = rule.Id; break; }
+                foreach (var (target, rules) in prioritizedRules)
+                    if (rules.Any(terms => SearchQuery.Matches(item, preferences, terms))) { categoryId = target; break; }
             categoryId ??= preferences.Favorites.Contains(item.ItemId)
                 ? BuiltInCategories.Favorites.Id : BuiltInCategories.Resolve(item).Id;
             if (!categories.ContainsKey(categoryId)) categoryId = BuiltInCategories.Other.Id;
@@ -102,5 +105,11 @@ public static class Organizer
         }
 
         return result.AsReadOnly();
+
+        void AddRules(string categoryId, IEnumerable<string> queries)
+        {
+            var rules = queries.Select(SearchQuery.Tokenize).Where(terms => terms.Count > 0).ToArray();
+            if (rules.Length > 0) customRules[categoryId] = rules;
+        }
     }
 }

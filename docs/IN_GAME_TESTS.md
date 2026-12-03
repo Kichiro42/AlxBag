@@ -32,7 +32,8 @@ Use this checklist after building and after FFXIV or Dalamud updates. It documen
 - [ ] Assign an item to a custom category; the assignment survives a reload.
 - [ ] Drag an item onto a sidebar category while holding Ctrl; the assignment survives a reload.
 - [ ] Create a custom category with `hq category:materials` and verify matching items.
-- [ ] Create two matching rules; the first rule wins and manual assignments take precedence.
+- [ ] In **Categories**, use the Settings scrollbar to reach the custom and built-in categories and the dropdown below them. Create two custom categories whose rules match the same item and move them with the buttons beside their names. Verify that the higher category wins, the dropdown selection stays selected, and the order survives a reload. Assign the item manually and verify that the assignment takes precedence.
+- [ ] Enable **Use separate Retainer categories** and move a matching category in the **Retainer** tab. Verify that only the Retainer rule order changes. Disable the option and check that the editor is hidden and the Retainer uses the main category order. Enable it again and verify that the separate order is restored.
 - [ ] Verify `hq`, `nq`, `favorite`, `id:`, `ilvl:>=`, `source:`, and `-collectable` individually.
 - [ ] Enter an invalid or incomplete query; no exception appears in the log.
 - [ ] Receive a new item; the new marker appears.

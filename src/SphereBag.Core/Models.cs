@@ -51,6 +51,17 @@ public sealed class BagPreferences
     public HashSet<uint> Favorites { get; set; } = [];
     public Dictionary<uint, string> CategoryOverrides { get; set; } = [];
     public List<CategoryRule> CustomCategories { get; set; } = [];
+    public Dictionary<string, List<string>> BuiltInCategoryRules { get; set; } = [];
+    public List<string> CategoryPriorityOrder { get; set; } = [];
+
+    public List<string> GetCategoryPriorityOrder()
+    {
+        var defaults = CustomCategories.Select(category => category.Id)
+            .Concat(BuiltInCategories.All.Select(category => category.Id)).ToList();
+        var knownIds = defaults.ToHashSet(StringComparer.Ordinal);
+        return CategoryPriorityOrder.Concat(defaults).Where(knownIds.Contains)
+            .Distinct(StringComparer.Ordinal).ToList();
+    }
     public HashSet<string> CollapsedCategories { get; set; } = [];
     public Dictionary<string, string> CategoryNames { get; set; } = [];
     public HashSet<string> DisabledCategories { get; set; } = [];
